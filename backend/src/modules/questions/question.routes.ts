@@ -58,13 +58,13 @@ function candidateQuestion(question: any, detail = false) {
     edgeCaseConcepts: question.edgeCaseConcepts,
     resources: question.resources,
     ...(detail ? {
-      visibleTests: question.testCases.map((test: any) => ({
+      visibleTests: question.testCases.filter((test: any) => test.isHidden === false).map((test: any) => ({
         position: test.position,
         category: test.category,
         stdin: test.args
       }))
     } : {
-      testCases: question.testCases.map((test: any) => ({
+      testCases: question.testCases.filter((test: any) => test.isHidden === false).map((test: any) => ({
         position: test.position,
         category: test.category,
         stdin: test.args
