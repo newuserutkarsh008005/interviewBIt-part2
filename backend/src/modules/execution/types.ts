@@ -19,7 +19,8 @@ export type OnlineCompilerVerdict =
   | "memory_limit_exceeded"
   | "internal_error"
   | "output_limit_exceeded"
-  | "incomplete";
+  | "incomplete"
+  | "skipped";
 
 export type OnlineCompilerRunResult = {
   status: "success" | "error" | string;
