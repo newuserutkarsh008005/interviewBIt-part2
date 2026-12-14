@@ -115,6 +115,10 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       res.status(409).json({ error: { code: "INTERVIEW_EXPIRED", message: "The interview timer has expired" } });
       return;
     }
+    if (interviewQuestion.status !== "IN_PROGRESS") {
+      res.status(409).json({ error: { code: "QUESTION_NOT_ACTIVE", message: "Only the current active interview question can be submitted" } });
+      return;
+    }
 
     const questionRecord = await findQuestionRecord(interviewQuestion.question.slug);
     if (!questionRecord) {
@@ -274,13 +278,36 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
 
     // RUN is exploratory: only official SUBMIT requests affect attempts and rating.
     if (parsed.data.kind === "SUBMIT") {
-      await prisma.interviewQuestion.update({
-        where: { id: interviewQuestion.id },
-        data: {
-          attempts: { increment: 1 },
-          status: verdict === "ACCEPTED" ? "SOLVED" : "IN_PROGRESS",
-          submittedAt: new Date(),
-          finalVerdict: verdict
+      const submittedAt = new Date();
+      await prisma.$transaction(async (tx) => {
+        const elapsedSec = interviewQuestion.startedAt
+          ? Math.max(0, Math.round((submittedAt.getTime() - interviewQuestion.startedAt.getTime()) / 1000))
+          : 0;
+        await tx.interviewQuestion.update({
+          where: { id: interviewQuestion.id },
+          data: {
+            attempts: { increment: 1 },
+            status: verdict === "ACCEPTED" ? "SOLVED" : "IN_PROGRESS",
+            submittedAt,
+            finalVerdict: verdict,
+            ...(verdict === "ACCEPTED" ? {
+              finishedAt: submittedAt,
+              timeSpentSec: { increment: elapsedSec }
+            } : {})
+          }
+        });
+
+        if (verdict === "ACCEPTED") {
+          const nextQuestion = await tx.interviewQuestion.findFirst({
+            where: { interviewId: interviewQuestion.interviewId, status: "PENDING" },
+            orderBy: { position: "asc" }
+          });
+          if (nextQuestion) {
+            await tx.interviewQuestion.updateMany({
+              where: { id: nextQuestion.id, status: "PENDING" },
+              data: { status: "IN_PROGRESS", startedAt: submittedAt }
+            });
+          }
         }
       });
       await ratingService.handleSubmissionCompleted(completed);
