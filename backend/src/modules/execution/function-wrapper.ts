@@ -114,8 +114,9 @@ export function toExecutionTestCases(
   const parameters = getFunctionParameters(question.signature);
   const rawTests = Array.isArray(question.testCases) ? question.testCases : [];
   if (rawTests.length === 0) throw new Error("Question has no test cases");
+  if (rawTests.length > maxTests) throw new Error(`Question has ${rawTests.length} tests, above the configured per-submission limit of ${maxTests}`);
 
-  const testCases = rawTests.slice(0, maxTests).map((test: any, index: number) => ({
+  const testCases = rawTests.map((test: any, index: number) => ({
     position: Number.isInteger(test?.position) ? test.position : index + 1,
     stdin: JSON.stringify(functionArgumentsForTest(test, parameters)),
     expectedOutput: serializeFunctionExpected(test?.expectedOutput ?? test?.expected),
