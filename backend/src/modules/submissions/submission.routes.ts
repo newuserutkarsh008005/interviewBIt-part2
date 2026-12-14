@@ -26,6 +26,7 @@ async function findQuestionRecord(slug: string) {
 function toCandidateSubmission(submission: any, publicResult?: {
   stdout?: string | null;
   stderr?: string | null;
+  compileOutput?: string | null;
   diagnostics?: unknown;
 }) {
   return {
@@ -44,6 +45,7 @@ function toCandidateSubmission(submission: any, publicResult?: {
     evaluatedAt: submission.evaluatedAt,
     ...(publicResult?.stdout !== undefined ? { stdout: publicResult.stdout } : {}),
     ...(publicResult?.stderr !== undefined ? { stderr: publicResult.stderr } : {}),
+    ...(publicResult?.compileOutput !== undefined ? { compileOutput: publicResult.compileOutput } : {}),
     ...(publicResult?.diagnostics !== undefined ? { diagnostics: publicResult.diagnostics } : {})
   };
 }
@@ -283,7 +285,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
     }
 
     res.json({
-      data: toCandidateSubmission(completed, { stdout, stderr, diagnostics })
+      data: toCandidateSubmission(completed, { stdout, stderr, compileOutput, diagnostics })
     });
   });
 
