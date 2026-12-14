@@ -96,4 +96,32 @@ describe("OnlineCompiler provider", () => {
     const timeoutProvider = new OnlineCompilerProvider({ baseUrl: "https://api.onlinecompiler.io", apiKey: "test-key", timeoutMs: 5 });
     await expect(timeoutProvider.run({ language: "python", sourceCode: "print(1)", stdin: "" })).rejects.toMatchObject({ code: "ONLINECOMPILER_TIMEOUT", statusCode: 504 });
   });
+
+  it("never accepts an empty test suite", async () => {
+    const provider = { runTests: vi.fn() };
+    const service = new ExecutionService(provider as unknown as OnlineCompilerProvider);
+    const result = await service.evaluateHidden({ language: "python", sourceCode: "pass", testCases: [] });
+    expect(result).toMatchObject({ verdict: "Internal Error", passed: 0, total: 0 });
+    expect(provider.runTests).not.toHaveBeenCalled();
+  });
+
+  it("rejects incomplete provider test results instead of accepting them", async () => {
+    const provider = {
+      runTests: vi.fn().mockResolvedValue({
+        verdict: "accepted", score: 100, passed: 1, total: 1, compile_error: null,
+        tests: [{ verdict: "accepted", hidden: false, output: "1", error: "", exit_code: 0 }]
+      })
+    };
+    const service = new ExecutionService(provider as unknown as OnlineCompilerProvider);
+    const result = await service.evaluateHidden({
+      language: "python", sourceCode: "print(1)",
+      testCases: [
+        { position: 1, stdin: "", expectedOutput: "1", hidden: false },
+        { position: 2, stdin: "", expectedOutput: "2", hidden: true }
+      ]
+    });
+    expect(result.verdict).toBe("Internal Error");
+    expect(result.total).toBe(2);
+  });
+
 });
