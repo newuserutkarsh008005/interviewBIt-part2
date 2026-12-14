@@ -285,3 +285,41 @@ Read this log and `IMPLEMENTATION_PLAN.md`. The authentication foundation is com
 - Backend production build (`npm run build`): **PASS**
 - Frontend production build (`npm run build`): **PASS** (381 modules, 283.81 kB JS → 89.25 kB gzipped)
 - No migrations applied. No database modified. No secrets committed.
+
+
+---
+
+## 2026-12-14 — Phase 1 security and judging implementation (verification pending)
+
+Work is isolated on branch `phase-1-secure-question-judging`. No database migration or database write was performed.
+
+### Implemented in this branch
+- Candidate question list/detail serialization now treats a test as visible only when `isHidden === false`; missing visibility metadata defaults to hidden. Expected outputs are not returned by the question API.
+- Interview detail uses an explicit candidate question/submission projection. Reference solutions, interviewer notes/rubrics, and stored execution diagnostics are excluded.
+- Submission list and create responses use allowlisted candidate fields.
+- RUN evaluates visible sample tests only and does not increment official attempts, mark questions solved, or update ratings.
+- SUBMIT evaluates visible and hidden cases, requires an idempotency key (body field or `Idempotency-Key` header), and only returns per-test diagnostics for visible cases. Hidden tests contribute only to aggregate counts/verdict.
+- Submission persistence stores only visible stdout/stderr/compiler output.
+- Function harness maps the actual question-bank contracts into Python and JavaScript calls. It supports both modern `signature.params` and the legacy linked-list `signature.parameters` format, including object-shaped linked-list test inputs.
+- Expected values are serialized as canonical JSON, including sorted object keys.
+- Empty, oversized, malformed and incomplete test suites cannot be reported as Accepted. Incomplete judging is not counted as an official attempt.
+- Source-code byte limits use UTF-8 byte length.
+- OnlineCompiler compiler IDs were checked against its official documentation: C `gcc-15`, C++ `g++-15-cpp20`, Java `openjdk-25`, Python `python-3.14`, JavaScript `nodejs-24`.
+- The provider's Free plan documentation states up to 32 tests per run-tests request, 100,000 runs/month and no credit card. The backend caps a request at 32 tests to stay within that documented Free-plan request limit.
+
+### Tests added or expanded
+- Candidate question serialization tests.
+- Interview detail serialization tests.
+- Function wrapper and question-contract tests.
+- RUN/ SUBMIT lifecycle, hidden-diagnostic and idempotency route regressions.
+- OnlineCompiler request-contract, compiler-ID, empty-suite and incomplete-result tests.
+
+### Not yet verified
+- No tests, typechecks or builds have been executed against this branch in this task.
+- Frontend must send an idempotency key for every SUBMIT and should offer only languages with a starter template (currently Python and JavaScript for the existing question bank).
+- C, C++ and Java compiler IDs are documented, but function-based wrappers/starter templates for those languages are not implemented yet.
+- Existing Neon migration state was not inspected or changed.
+- GitHub Actions workflow file is included in the branch; CI execution has not yet been observed.
+
+### Next verification
+Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` from the branch. Fix any failures before merging. Do not apply migrations or deploy as part of this phase.
