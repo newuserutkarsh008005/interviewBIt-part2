@@ -3,114 +3,133 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { loadEnvironment } from "../../config/environment.js";
 import { createPrismaClient } from "../../config/database.js";
+import { validateQuestionBankFiles } from "./question-bank.js";
+
+const directory = path.resolve(process.cwd(), "../question");
 
 function enumDifficulty(value: string) {
-  const normalized = String(value).toUpperCase();
-  return normalized === "HARD" ? "HARD" : normalized === "MEDIUM" ? "MEDIUM" : "EASY";
+  return value.toUpperCase() as "EASY" | "MEDIUM" | "HARD";
 }
 function enumRarity(value: string) {
-  const normalized = String(value).toUpperCase();
-  return normalized === "RARE" ? "RARE" : normalized === "UNCOMMON" ? "UNCOMMON" : "COMMON";
+  return (value ?? "COMMON").toUpperCase() as "COMMON" | "UNCOMMON" | "RARE";
 }
-function testCategory(value: string) {
-  const normalized = String(value).toUpperCase();
-  return ["NORMAL", "EDGE", "BOUNDARY", "CORNER", "STRESS", "RANDOM"].includes(normalized) ? normalized : "NORMAL";
+function testCategory(value?: string) {
+  return (value ?? "NORMAL").toUpperCase() as "NORMAL" | "EDGE" | "BOUNDARY" | "CORNER" | "STRESS" | "RANDOM";
 }
 
 async function main() {
+  const files = (await fs.readdir(directory))
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .map(async (file) => ({ file, content: await fs.readFile(path.join(directory, file), "utf8") }));
+  const sourceFiles = await Promise.all(files);
+  const { records, errors } = validateQuestionBankFiles(sourceFiles);
+
+  if (errors.length) {
+    console.error(\`Question bank validation failed with \${errors.length} issue(s):\`);
+    for (const error of errors) console.error(\`- \${error}\`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const counts = {
+    total: records.length,
+    published: records.filter((record) => ["ACTIVE", "PUBLISHED"].includes(record.status.toUpperCase())).length,
+    draft: records.filter((record) => !["ACTIVE", "PUBLISHED"].includes(record.status.toUpperCase())).length,
+    testCases: records.reduce((sum, record) => sum + record.testCases.length, 0)
+  };
+  console.log("Question bank validation passed.");
+  console.log(JSON.stringify({ files: sourceFiles.length, ...counts }, null, 2));
+
+  if (!process.argv.includes("--apply")) {
+    console.log("Dry run only. No database connection or writes were made. Re-run with --apply to import.");
+    return;
+  }
+
   const env = loadEnvironment();
   const prisma = createPrismaClient(env.DATABASE_URL);
-  const directory = path.resolve(process.cwd(), "../question");
-  const files = (await fs.readdir(directory)).filter((file) => file.endsWith(".json"));
-  let imported = 0;
-
   try {
-    for (const file of files) {
-      const records = JSON.parse(await fs.readFile(path.join(directory, file), "utf8"));
+    await prisma.$transaction(async (tx) => {
       for (const record of records) {
-        const topicSlug = record.topic?.slug;
-        if (!topicSlug) throw new Error(`Missing topic slug in ${record.slug}`);
-
-        const tx = prisma;
         const topic = await tx.topic.upsert({
-          where: { slug: topicSlug },
+          where: { slug: record.topic.slug },
           update: { name: record.topic.name },
-          create: { id: randomUUID(), slug: topicSlug, name: record.topic.name }
+          create: { id: randomUUID(), slug: record.topic.slug, name: record.topic.name }
         });
-        const subtopicExisting = await tx.subtopic.findUnique({ where: { slug: record.subtopic.slug } });
-        const subtopic = subtopicExisting
-          ? await tx.subtopic.update({ where: { id: subtopicExisting.id }, data: { name: record.subtopic.name } })
-          : await tx.subtopic.create({ data: { id: randomUUID(), topicId: topic.id, slug: record.subtopic.slug, name: record.subtopic.name } });
-        const patternExisting = await tx.pattern.findUnique({ where: { slug: record.pattern.slug } });
-        const pattern = patternExisting
-          ? await tx.pattern.update({ where: { id: patternExisting.id }, data: { name: record.pattern.name } })
-          : await tx.pattern.create({ data: { id: randomUUID(), topicId: topic.id, slug: record.pattern.slug, name: record.pattern.name } });
 
-        const existing = await tx.question.findUnique({ where: { slug: record.slug } });
-        const questionData: any = {
+        const subtopic = await tx.subtopic.upsert({
+          where: { slug: record.subtopic.slug },
+          update: { name: record.subtopic.name, topicId: topic.id },
+          create: { id: randomUUID(), topicId: topic.id, slug: record.subtopic.slug, name: record.subtopic.name }
+        });
+
+        const pattern = await tx.pattern.upsert({
+          where: { slug: record.pattern.slug },
+          update: { name: record.pattern.name, topicId: topic.id },
+          create: { id: randomUUID(), topicId: topic.id, slug: record.pattern.slug, name: record.pattern.name }
+        });
+
+        const questionData = {
           slug: record.slug,
           title: record.title,
           statement: record.statement,
-          constraints: JSON.stringify(record.constraints ?? []),
+          constraints: JSON.stringify(record.constraints),
           difficulty: enumDifficulty(record.difficulty),
-          rating: record.rating ?? 1200,
+          rating: record.rating,
           rarity: enumRarity(record.rarity),
           adaptiveWeight: record.adaptiveWeight ?? 1,
-          status: String(record.status).toUpperCase() === "ACTIVE" ? "PUBLISHED" : "DRAFT",
+          status: ["ACTIVE", "PUBLISHED"].includes(record.status.toUpperCase()) ? "PUBLISHED" as const : "DRAFT" as const,
           topicId: topic.id,
           subtopicId: subtopic.id,
           patternId: pattern.id,
-          sourceUrl: record.sourceUrl,
-          functionName: record.functionName ?? "solution",
-          signature: record.signature ?? {},
-          starterCode: record.starterCode ?? {},
-          referenceSolution: record.referenceSolution ?? null,
-          expectedTimeComplexity: record.expectedTimeComplexity ?? "O(n)",
-          expectedSpaceComplexity: record.expectedSpaceComplexity ?? "O(1)",
-          acceptableApproaches: record.acceptableApproaches?.map((item: any) => String(item.name ?? item)) ?? [],
-          concepts: record.concepts ?? [],
-          prerequisites: record.prerequisites ?? [],
-          commonMistakes: record.commonMistakes ?? [],
-          edgeCaseConcepts: record.edgeCaseConcepts ?? [],
-          interviewerIntent: record.interviewerIntent ?? "",
-          skillsEvaluated: record.skillsEvaluated ?? [],
-          failureModes: record.failureModes ?? [],
-          difficultyDimensions: record.difficultyDimensions ?? {},
-          subPattern: record.subPattern ?? null,
-          resources: record.resources ?? null
+          sourceUrl: typeof record.sourceUrl === "string" ? record.sourceUrl : null,
+          functionName: record.functionName,
+          signature: record.signature as object,
+          starterCode: record.starterCode as object,
+          referenceSolution: (record.referenceSolution ?? undefined) as object | undefined,
+          expectedTimeComplexity: record.expectedTimeComplexity,
+          expectedSpaceComplexity: record.expectedSpaceComplexity,
+          acceptableApproaches: (record.acceptableApproaches ?? []).map((item: any) => String(item.name ?? item)),
+          concepts: (record.concepts ?? []) as string[],
+          prerequisites: (record.prerequisites ?? []) as string[],
+          commonMistakes: (record.commonMistakes ?? []) as string[],
+          edgeCaseConcepts: (record.edgeCaseConcepts ?? []) as string[],
+          interviewerIntent: String(record.interviewerIntent ?? ""),
+          skillsEvaluated: (record.skillsEvaluated ?? []) as string[],
+          failureModes: (record.failureModes ?? []) as string[],
+          difficultyDimensions: (record.difficultyDimensions ?? {}) as object,
+          subPattern: (record.subPattern ?? undefined) as object | undefined,
+          resources: (record.resources ?? undefined) as object | undefined
         };
 
-        const question = existing
-          ? await tx.question.update({ where: { id: existing.id }, data: questionData })
-          : await tx.question.create({ data: { id: randomUUID(), ...questionData } });
+        const question = await tx.question.upsert({
+          where: { slug: record.slug },
+          update: questionData,
+          create: { id: randomUUID(), ...questionData }
+        });
 
-        for (const test of record.testCases ?? []) {
-          await tx.questionTestCase.upsert({
-            where: { questionId_position: { questionId: question.id, position: test.position } },
-            update: {
-              category: testCategory(test.category) as any,
-              isHidden: test.isHidden !== false && test.category !== "NORMAL",
-              args: test.args ?? test.stdin ?? test.input ?? [],
-              expected: test.expected ?? test.expectedOutput ?? null
-            },
-            create: {
-              id: randomUUID(),
-              questionId: question.id,
-              position: test.position,
-              category: testCategory(test.category) as any,
-              isHidden: test.isHidden !== false && test.category !== "NORMAL",
-              args: test.args ?? test.stdin ?? test.input ?? [],
-              expected: test.expected ?? test.expectedOutput ?? null
-            }
-          });
-        }
-        imported++;
+        await tx.questionTestCase.deleteMany({ where: { questionId: question.id } });
+        await tx.questionTestCase.createMany({
+          data: record.testCases.map((test) => ({
+            id: randomUUID(),
+            questionId: question.id,
+            position: test.position,
+            category: testCategory(test.category),
+            // Only an explicit false is public. HIDDEN category always remains private.
+            isHidden: test.isHidden !== false || test.category?.toUpperCase() === "HIDDEN",
+            args: (test.args ?? test.stdin ?? test.input) as object,
+            expected: (test.expected ?? test.expectedOutput) as object
+          }))
+        });
       }
-    }
-    console.log(`Imported or synchronized ${imported} questions`);
+    }, { timeout: 120_000 });
+    console.log(\`Imported/synchronized \${records.length} questions in one transaction.\`);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-main().catch((error) => { console.error(error instanceof Error ? error.message : "Question import failed"); process.exitCode = 1; });
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : "Question import failed");
+  process.exitCode = 1;
+});
