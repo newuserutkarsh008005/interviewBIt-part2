@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client.js";
+import { buildInterviewReportSummary } from "./interview.metrics.js";
 
 export type InterviewMode = "ADAPTIVE" | "COMPANY" | "STRESS";
 
@@ -244,49 +245,23 @@ export class InterviewService {
     if (!interview) throw new Error("INTERVIEW_NOT_FOUND");
 
     const questions = interview.questions;
-    const solved = questions.filter((item: any) => item.status === "SOLVED").length;
-    const failed = questions.filter((item: any) => item.status === "FAILED").length;
-    const skipped = questions.filter((item: any) => item.status === "SKIPPED").length;
-    const attempted = questions.filter((item: any) => item.attempts > 0).length;
-    const totalAttempts = questions.reduce((sum: number, item: any) => sum + item.attempts, 0);
-    const totalTimeSec = questions.reduce((sum: number, item: any) => sum + item.timeSpentSec, 0);
-    const verdictCounts: Record<string, number> = {};
-    const topicMap = new Map<string, { topic: string; total: number; solved: number; attempts: number; timeSpentSec: number }>();
-
-    for (const item of questions) {
-      const verdict = item.finalVerdict ?? (item.status === "SKIPPED" ? "SKIPPED" : item.status);
-      verdictCounts[verdict] = (verdictCounts[verdict] ?? 0) + 1;
-      const topicName = item.question.topic?.name ?? "Uncategorized";
-      const current = topicMap.get(topicName) ?? { topic: topicName, total: 0, solved: 0, attempts: 0, timeSpentSec: 0 };
-      current.total += 1;
-      current.solved += item.status === "SOLVED" ? 1 : 0;
-      current.attempts += item.attempts;
-      current.timeSpentSec += item.timeSpentSec;
-      topicMap.set(topicName, current);
-    }
-
     const ratingRows = await tx.userRatingHistory.findMany({
       where: { userId, interviewQuestionId: { in: questions.map((item: any) => item.id) } },
-      select: { delta: true, ratingBefore: true, ratingAfter: true }
+      select: { delta: true, ratingBefore: true, ratingAfter: true },
+      orderBy: { createdAt: "asc" }
     });
-    const ratingDelta = ratingRows.reduce((sum: number, row: any) => sum + row.delta, 0);
-    const summary = {
-      version: "interview-report-v1",
+    const config = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
+      ? interview.configuration as Record<string, unknown> : {};
+    const summary = buildInterviewReportSummary({
       interviewId,
       mode: interview.mode,
-      status: "COMPLETED",
+      durationSec: interview.durationSec,
       startedAt: interview.startedAt,
       completedAt,
-      durationSec: interview.durationSec,
-      elapsedSec: interview.startedAt ? Math.max(0, Math.round((completedAt.getTime() - interview.startedAt.getTime()) / 1000) - Number((interview.configuration as any)?.totalPausedMs ?? 0) / 1000) : 0,
-      questions: { total: questions.length, solved, failed, skipped, attempted, totalAttempts },
-      accuracyPercent: attempted ? Math.round((solved / attempted) * 10000) / 100 : 0,
-      totalTimeSec,
-      averageTimePerQuestionSec: questions.length ? Math.round(totalTimeSec / questions.length) : 0,
-      verdictCounts,
-      topicBreakdown: [...topicMap.values()],
-      rating: { delta: ratingDelta, updates: ratingRows.length, latest: ratingRows.length ? ratingRows[ratingRows.length - 1].ratingAfter : null }
-    };
+      totalPausedMs: Number(config.totalPausedMs ?? 0),
+      questions,
+      ratings: ratingRows
+    });
 
     return tx.report.upsert({
       where: { interviewId },
