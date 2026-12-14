@@ -85,6 +85,8 @@ function createMockPrisma(overrides: any = {}) {
   return {
     interviewQuestion: {
       findUnique: overrides.interviewQuestionFindUnique ?? vi.fn(),
+      findFirst: overrides.interviewQuestionFindFirst ?? vi.fn().mockResolvedValue(null),
+      updateMany: overrides.interviewQuestionUpdateMany ?? vi.fn().mockResolvedValue({ count: 1 }),
       update: overrides.interviewQuestionUpdate ?? vi.fn().mockResolvedValue({})
     },
     codeSubmission: {
@@ -96,7 +98,14 @@ function createMockPrisma(overrides: any = {}) {
     },
     interview: {
       findUnique: overrides.interviewFindUnique ?? vi.fn()
-    }
+    },
+    $transaction: overrides.transaction ?? (async (callback: any) => callback({
+      interviewQuestion: {
+        findFirst: overrides.interviewQuestionFindFirst ?? vi.fn().mockResolvedValue(null),
+        updateMany: overrides.interviewQuestionUpdateMany ?? vi.fn().mockResolvedValue({ count: 1 }),
+        update: overrides.interviewQuestionUpdate ?? vi.fn().mockResolvedValue({})
+      }
+    }))
   } as any;
 }
 
@@ -153,6 +162,9 @@ const completedInterview = {
 
 const interviewQuestion = {
   id: validBody.interviewQuestionId,
+  interviewId: randomUUID(),
+  status: "IN_PROGRESS",
+  startedAt: new Date(Date.now() - 60_000),
   interview: activeInterview,
   question: { slug: "two-sum" }
 };
