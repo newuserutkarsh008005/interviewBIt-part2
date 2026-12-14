@@ -46,7 +46,7 @@ export class ExecutionService {
 
   async evaluateHidden(options: { language: SupportedLanguage; sourceCode: string; testCases: TestCase[] }) {
     if (options.testCases.length === 0) {
-      return { verdict: "Accepted" as ExecutionVerdict, passed: 0, total: 0, results: [] as ExecutionResult[] };
+      return { verdict: "Internal Error" as ExecutionVerdict, passed: 0, total: 0, results: [] as ExecutionResult[] };
     }
 
     const judged = await this.provider.runTests({
@@ -59,7 +59,7 @@ export class ExecutionService {
       }))
     });
 
-    const results = judged.tests.map((test, index) => {
+    const results = judged.tests.map((test) => {
       const verdict: ExecutionVerdict = test.verdict === "accepted"
         ? "Accepted"
         : test.verdict === "wrong_answer" ? "Wrong Answer"
@@ -83,18 +83,18 @@ export class ExecutionService {
       } satisfies ExecutionResult;
     });
 
-    const passed = judged.passed;
-    const firstFailure = judged.verdict;
-    const overall: ExecutionVerdict = firstFailure === "accepted"
-      ? "Accepted"
-      : firstFailure === "wrong_answer" ? "Wrong Answer"
-      : firstFailure === "compilation_error" ? "Compilation Error"
-      : firstFailure === "runtime_error" ? "Runtime Error"
-      : firstFailure === "time_limit_exceeded" ? "Time Limit Exceeded"
-      : firstFailure === "memory_limit_exceeded" ? "Memory Limit Exceeded"
-      : firstFailure === "internal_error" ? "Internal Error"
-      : results.find((result) => !result.passed)?.verdict ?? "Internal Error";
+    // Never report Accepted for an incomplete, skipped, or malformed provider result.
+    const completeResult = judged.total === options.testCases.length &&
+      judged.tests.length === options.testCases.length &&
+      judged.verdict !== "incomplete";
+    const passed = results.filter((result) => result.passed).length;
+    const firstFailure = results.find((result) => !result.passed)?.verdict;
+    const overall: ExecutionVerdict = !completeResult
+      ? "Internal Error"
+      : judged.verdict === "accepted" && passed === options.testCases.length
+        ? "Accepted"
+        : firstFailure ?? "Internal Error";
 
-    return { verdict: overall, passed, total: judged.total, results };
+    return { verdict: overall, passed, total: options.testCases.length, results };
   }
 }
