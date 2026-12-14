@@ -26,10 +26,13 @@ vi.mock("node:fs/promises", () => ({
     readdir: vi.fn().mockResolvedValue(["questions.json"]),
     readFile: vi.fn().mockResolvedValue(JSON.stringify([{
       slug: "two-sum",
+      functionName: "sum",
+      signature: { params: [{ name: "a" }, { name: "b" }] },
+      starterCode: { python: "def sum(a, b):\\n    return a + b", javascript: "function sum(a, b) { return a + b; }" },
       testCases: [
-        { position: 1, args: "1 2", expected: "3", isHidden: false },
-        { position: 2, args: "3 4", expected: "7", isHidden: true },
-        { position: 3, args: "5 6", expected: "11", isHidden: true }
+        { position: 1, args: [1, 2], expected: 3, isHidden: false, category: "NORMAL" },
+        { position: 2, args: [3, 4], expected: "hidden-answer-sentinel", isHidden: true, category: "EDGE" },
+        { position: 3, args: [5, 6], expected: 11, isHidden: true, category: "CORNER" }
       ]
     }]))
   }
@@ -128,7 +131,7 @@ const validBody = {
   interviewQuestionId: randomUUID(),
   kind: "RUN",
   language: "python",
-  sourceCode: "print(1)"
+  sourceCode: "def sum(a, b):\\n    return a + b"
 };
 
 const activeInterview = {
@@ -188,7 +191,7 @@ describe("Submission routes", () => {
     });
     const app = buildApp(prisma);
 
-    const res = await request(app).post("/submissions").send({ ...validBody, kind: "SUBMIT" });
+    const res = await request(app).post("/submissions").send({ ...validBody, kind: "SUBMIT", idempotencyKey: randomUUID() });
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("INTERVIEW_NOT_ACTIVE");
@@ -248,7 +251,7 @@ describe("Submission routes", () => {
 
     // Import the error class dynamically to match the mock
     const { OnlineCompilerProviderError } = await import("../src/modules/execution/onlinecompiler.provider.js");
-    mockRunVisible.mockRejectedValue(new OnlineCompilerProviderError("PROVIDER_ERROR", "Service unavailable", 503));
+    mockEvaluateHidden.mockRejectedValue(new OnlineCompilerProviderError("PROVIDER_ERROR", "Service unavailable", 503));
 
     const res = await request(app).post("/submissions").send(validBody);
 
@@ -269,7 +272,7 @@ describe("Submission routes", () => {
       // First create succeeds, second throws (simulating unique constraint violation)
       codeSubmissionCreate: vi.fn()
         .mockResolvedValueOnce({ id: submissionId })
-        .mockRejectedValueOnce(new Error("Unique constraint failed")),
+        .mockRejectedValueOnce(Object.assign(new Error("Unique constraint failed"), { code: "P2002" })),
       codeSubmissionUpdate: vi.fn().mockImplementation(({ data }) => Promise.resolve({ id: submissionId, ...data })),
       interviewFindUnique: vi.fn().mockResolvedValue(activeInterview)
     });
