@@ -183,6 +183,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
     let totalTests = 0;
     let stdout: string | null = null;
     let stderr: string | null = null;
+    let compileOutput: string | null = null;
     let diagnostics: any = null;
     let runtimeMs: number | null = null;
     let memoryKb: number | null = null;
@@ -202,6 +203,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       const publicResult = firstVisibleIndex >= 0 ? evaluated.results[firstVisibleIndex] : undefined;
       stdout = publicResult?.stdout || null;
       stderr = publicResult?.stderr || null;
+      compileOutput = publicResult?.exception ?? null;
       runtimeMs = publicResult?.executionTime ?? null;
       memoryKb = publicResult?.memoryUsed ?? null;
       providerStatus = publicResult?.providerStatus ?? "success";
@@ -251,7 +253,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
         totalTests,
         stdout,
         stderr,
-        compileOutput: null,
+        compileOutput,
         runtimeMs,
         memoryKb,
         diagnostics,
