@@ -16,7 +16,8 @@
     "onlinecompiler:live": "ONLINECOMPILER_LIVE_TEST=true node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run test/onlinecompiler.live.test.ts",
     "env:check": "node --env-file-if-exists=.env --env-file-if-exists=../.env --import tsx src/config/env.check.ts",
     "questions:import": "node --env-file-if-exists=../.env --import tsx src/modules/questions/import.cli.ts",
-    "questions:validate": "node --env-file-if-exists=../.env --import tsx src/modules/questions/import.cli.ts"
+    "questions:validate": "node --env-file-if-exists=../.env --import tsx src/modules/questions/import.cli.ts",
+    "questions:import:apply": "node --env-file-if-exists=../.env --import tsx src/modules/questions/import.cli.ts --apply"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
