@@ -202,15 +202,16 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       providerStatus = publicResult?.providerStatus ?? "success";
 
       diagnostics = {
-        results: evaluated.results.map((result, index) => {
+        results: evaluated.results.flatMap((result, index) => {
           const test = testCases[index];
-          const hidden = test?.hidden !== false;
-          return {
-            position: test?.position,
+          if (!test || test.hidden) return [];
+          return [{
+            position: test.position,
             verdict: result.verdict,
             passed: result.passed,
-            ...(hidden ? {} : { stdout: result.stdout, stderr: result.stderr })
-          };
+            stdout: result.stdout,
+            stderr: result.stderr
+          }];
         })
       };
     } catch (error) {
