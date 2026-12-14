@@ -7,7 +7,7 @@
     "dev": "node --env-file-if-exists=../.env --import tsx src/server.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../.env dist/server.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run --exclude 'test/**/*.db.test.ts'",
     "test:db": "vitest run test/schema.db.test.ts",
     "db:generate": "prisma generate",
