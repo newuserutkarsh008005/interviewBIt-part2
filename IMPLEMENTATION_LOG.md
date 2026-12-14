@@ -345,3 +345,14 @@ Branch: `phase-2-interview-lifecycle`
 ### Verification pending
 - The Phase 2 branch has not been run locally. Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` in a clean worktree.
 - Phase 1 verification is also still pending on the branch; do not merge until all checks pass.
+
+
+## 2026-12-14 — Question Bank v1
+
+- Audited the eight committed topic JSON files: 160 records total, 20 per file, eight test cases per record.
+- Added a reusable Zod question-bank validator and deterministic topic namespacing for duplicate question/pattern slugs.
+- Reworked import CLI to validate all source files before opening the database, run as dry-run by default, and require an explicit `--apply` flag for transactional writes.
+- Corrected test-case visibility import: only explicit `isHidden: false` is public; expected values (including JSON null) are preserved.
+- Replaced file-backed candidate question routes with PostgreSQL-backed list, detail, and taxonomy endpoints. Candidate DTOs only serialize explicitly visible tests and exclude expected outputs, reference solutions, and interviewer-only metadata.
+- Added validator and database-route regression tests.
+- Verification still required: clean install, Prisma typecheck, unit tests, build, and a real local database integration test using a disposable/dev database. No Neon migration or import was run.
