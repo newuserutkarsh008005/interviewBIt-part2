@@ -28,7 +28,7 @@ vi.mock("node:fs/promises", () => ({
       slug: "two-sum",
       functionName: "sum",
       signature: { params: [{ name: "a" }, { name: "b" }] },
-      starterCode: { python: "def sum(a, b):\\n    return a + b", javascript: "function sum(a, b) { return a + b; }" },
+      starterCode: { python: "def sum(a, b):\n    return a + b", javascript: "function sum(a, b) { return a + b; }" },
       testCases: [
         { position: 1, args: [1, 2], expected: 3, isHidden: false, category: "NORMAL" },
         { position: 2, args: [3, 4], expected: "hidden-answer-sentinel", isHidden: true, category: "EDGE" },
@@ -131,7 +131,7 @@ const validBody = {
   interviewQuestionId: randomUUID(),
   kind: "RUN",
   language: "python",
-  sourceCode: "def sum(a, b):\\n    return a + b"
+  sourceCode: "def sum(a, b):\n    return a + b"
 };
 
 const activeInterview = {
@@ -228,14 +228,14 @@ describe("Submission routes", () => {
     expect(diagnostics.results).toHaveLength(1);
 
     // Only the visible sample result is returned.
-    expect(diagnostics.results[0].stdout).toBe("3\\n");
+    expect(diagnostics.results[0].stdout).toBe("3\n");
     expect(diagnostics.results[0].stderr).toBe("");
 
     // Hidden per-case verdicts and diagnostics are not returned.
     const responseText = JSON.stringify(res.body);
     expect(responseText).not.toContain("hidden-answer-sentinel");
     expect(responseText).not.toContain("debug-info");
-    expect(responseText).not.toContain("wrong\\n");
+    expect(responseText).not.toContain("wrong\n");
   });
 
 
@@ -249,7 +249,7 @@ describe("Submission routes", () => {
     });
     mockEvaluateHidden.mockResolvedValue({
       passed: 1, total: 1, verdict: "Accepted",
-      results: [{ verdict: "Accepted", passed: true, stdout: "3\\n", stderr: "", executionTime: 10, memoryUsed: 100, providerStatus: "success" }]
+      results: [{ verdict: "Accepted", passed: true, stdout: "3\n", stderr: "", executionTime: 10, memoryUsed: 100, providerStatus: "success" }]
     });
 
     const response = await request(buildApp(prisma)).post("/submissions").send(validBody);
