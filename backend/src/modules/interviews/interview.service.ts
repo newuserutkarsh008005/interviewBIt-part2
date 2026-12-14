@@ -24,6 +24,52 @@ async function readQuestionBank() {
   return records.filter((record) => record.status === "active");
 }
 
+function toCandidateQuestion(question: any) {
+  if (!question) return null;
+  return {
+    id: question.id,
+    slug: question.slug,
+    title: question.title,
+    statement: question.statement,
+    constraints: question.constraints,
+    difficulty: question.difficulty,
+    rating: question.rating,
+    rarity: question.rarity,
+    topicId: question.topicId,
+    subtopicId: question.subtopicId,
+    patternId: question.patternId,
+    functionName: question.functionName,
+    signature: question.signature,
+    starterCode: question.starterCode,
+    expectedTimeComplexity: question.expectedTimeComplexity,
+    expectedSpaceComplexity: question.expectedSpaceComplexity,
+    concepts: question.concepts,
+    prerequisites: question.prerequisites,
+    commonMistakes: question.commonMistakes,
+    edgeCaseConcepts: question.edgeCaseConcepts,
+    sourceUrl: question.sourceUrl,
+    subPattern: question.subPattern,
+    resources: question.resources
+  };
+}
+
+function toCandidateSubmission(submission: any) {
+  return {
+    id: submission.id,
+    kind: submission.kind,
+    language: submission.language,
+    sourceCode: submission.sourceCode,
+    status: submission.status,
+    verdict: submission.verdict,
+    passedTests: submission.passedTests,
+    totalTests: submission.totalTests,
+    runtimeMs: submission.runtimeMs,
+    memoryKb: submission.memoryKb,
+    createdAt: submission.createdAt,
+    evaluatedAt: submission.evaluatedAt
+  };
+}
+
 export class InterviewService {
   constructor(private prisma: PrismaClient) {}
 
@@ -126,10 +172,32 @@ export class InterviewService {
   }
 
   async get(userId: string, interviewId: string) {
-    return this.prisma.interview.findFirst({
+    const interview = await this.prisma.interview.findFirst({
       where: { id: interviewId, userId },
       include: { questions: { include: { question: true, submissions: { orderBy: { createdAt: "desc" } } }, orderBy: { position: "asc" } }, reports: true }
     });
+    if (!interview) return null;
+
+    return {
+      ...interview,
+      questions: interview.questions.map((item: any) => ({
+        id: item.id,
+        interviewId: item.interviewId,
+        questionId: item.questionId,
+        position: item.position,
+        status: item.status,
+        selectionReason: item.selectionReason,
+        questionRatingAtSelection: item.questionRatingAtSelection,
+        startedAt: item.startedAt,
+        finishedAt: item.finishedAt,
+        submittedAt: item.submittedAt,
+        finalVerdict: item.finalVerdict,
+        timeSpentSec: item.timeSpentSec,
+        attempts: item.attempts,
+        question: toCandidateQuestion(item.question),
+        submissions: item.submissions.map(toCandidateSubmission)
+      }))
+    };
   }
 
   async history(userId: string, page: number, limit: number) {
