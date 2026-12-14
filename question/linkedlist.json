@@ -9,15 +9,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1400,
-    "rarity": 1,
+    "rarity": "COMMON",
+    "sourceRarity": 1,
     "adaptiveWeight": 1.0,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "reverse-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "reverse-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "reverse-linked-list",
+      "name": "Reverse Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "reverse-linked-list",
+      "name": "Reverse Linked List"
+    },
     "functionName": "reverseList",
     "signature": {
       "parameters": "values",
@@ -76,6 +89,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -84,6 +98,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -96,6 +111,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -110,6 +126,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -126,6 +143,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             0,
@@ -142,6 +160,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -158,6 +177,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -184,6 +204,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             9,
@@ -217,15 +238,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1435,
-    "rarity": 2,
+    "rarity": "COMMON",
+    "sourceRarity": 2,
     "adaptiveWeight": 1.15,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "middle-of-the-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "middle-of-the-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "middle-of-the-linked-list",
+      "name": "Middle of the Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "middle-of-the-linked-list",
+      "name": "Middle of the Linked List"
+    },
     "functionName": "middleNode",
     "signature": {
       "parameters": "values",
@@ -284,6 +318,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [
             1
@@ -294,6 +329,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1,
@@ -305,6 +341,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -317,6 +354,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -330,6 +368,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             0,
@@ -344,6 +383,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             5,
@@ -359,6 +399,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             9,
@@ -376,6 +417,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             -3,
@@ -404,15 +446,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1470,
-    "rarity": 3,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 3,
     "adaptiveWeight": 1.3,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "linked-list-cycle",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "linked-list-cycle",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "linked-list-cycle",
+      "name": "Linked List Cycle"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "linked-list-cycle",
+      "name": "Linked List Cycle"
+    },
     "functionName": "hasCycle",
     "signature": {
       "parameters": "values, pos",
@@ -471,6 +526,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [],
           "pos": -1
@@ -480,6 +536,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -491,6 +548,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1
@@ -502,6 +560,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -514,6 +573,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -526,6 +586,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -540,6 +601,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             1,
@@ -554,6 +616,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             7,
@@ -584,15 +647,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1505,
-    "rarity": 4,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 4,
     "adaptiveWeight": 1.45,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "linked-list-cycle-ii",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "linked-list-cycle-ii",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "linked-list-cycle-ii",
+      "name": "Linked List Cycle II"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "linked-list-cycle-ii",
+      "name": "Linked List Cycle II"
+    },
     "functionName": "detectCycle",
     "signature": {
       "parameters": "values, pos",
@@ -651,6 +727,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [],
           "pos": -1
@@ -660,6 +737,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -671,6 +749,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1
@@ -682,6 +761,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -694,6 +774,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -706,6 +787,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -720,6 +802,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             1,
@@ -734,6 +817,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             5,
@@ -764,15 +848,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1540,
-    "rarity": 5,
+    "rarity": "RARE",
+    "sourceRarity": 5,
     "adaptiveWeight": 1.0,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "merge-two-sorted-lists",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "merge-two-sorted-lists",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "merge-two-sorted-lists",
+      "name": "Merge Two Sorted Lists"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "merge-two-sorted-lists",
+      "name": "Merge Two Sorted Lists"
+    },
     "functionName": "mergeTwoLists",
     "signature": {
       "parameters": "list1, list2",
@@ -831,6 +928,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "list1": [],
           "list2": []
@@ -840,6 +938,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "list1": [
             1
@@ -853,6 +952,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "list1": [],
           "list2": [
@@ -868,6 +968,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "list1": [
             1,
@@ -888,6 +989,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "list1": [
             -3,
@@ -912,6 +1014,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "list1": [
             1,
@@ -932,6 +1035,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "list1": [
             2,
@@ -958,6 +1062,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "list1": [
             -5,
@@ -995,15 +1100,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1575,
-    "rarity": 1,
+    "rarity": "COMMON",
+    "sourceRarity": 1,
     "adaptiveWeight": 1.15,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "remove-nth-node-from-end-of-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "remove-nth-node-from-end-of-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "remove-nth-node-from-end-of-list",
+      "name": "Remove Nth Node From End of List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "remove-nth-node-from-end-of-list",
+      "name": "Remove Nth Node From End of List"
+    },
     "functionName": "removeNthFromEnd",
     "signature": {
       "parameters": "values, n",
@@ -1062,6 +1180,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [
             1
@@ -1073,6 +1192,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1,
@@ -1087,6 +1207,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -1101,6 +1222,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -1121,6 +1243,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -1137,6 +1260,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             7,
@@ -1155,6 +1279,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             -2,
@@ -1173,6 +1298,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             1,
@@ -1210,15 +1336,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1610,
-    "rarity": 2,
+    "rarity": "COMMON",
+    "sourceRarity": 2,
     "adaptiveWeight": 1.3,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "palindrome-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "palindrome-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "palindrome-linked-list",
+      "name": "Palindrome Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "palindrome-linked-list",
+      "name": "Palindrome Linked List"
+    },
     "functionName": "isPalindrome",
     "signature": {
       "parameters": "values",
@@ -1277,6 +1416,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -1285,6 +1425,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -1295,6 +1436,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -1306,6 +1448,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -1318,6 +1461,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -1331,6 +1475,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -1345,6 +1490,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -1358,6 +1504,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             -1,
@@ -1386,15 +1533,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1645,
-    "rarity": 3,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 3,
     "adaptiveWeight": 1.45,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "reorder-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "reorder-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "reorder-list",
+      "name": "Reorder List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "reorder-list",
+      "name": "Reorder List"
+    },
     "functionName": "reorderList",
     "signature": {
       "parameters": "values",
@@ -1453,6 +1613,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -1461,6 +1622,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -1473,6 +1635,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -1487,6 +1650,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -1503,6 +1667,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -1521,6 +1686,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -1541,6 +1707,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -1563,6 +1730,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             9,
@@ -1598,15 +1766,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1680,
-    "rarity": 4,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 4,
     "adaptiveWeight": 1.0,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "odd-even-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "odd-even-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "odd-even-linked-list",
+      "name": "Odd Even Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "odd-even-linked-list",
+      "name": "Odd Even Linked List"
+    },
     "functionName": "oddEvenList",
     "signature": {
       "parameters": "values",
@@ -1665,6 +1846,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -1673,6 +1855,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -1685,6 +1868,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -1699,6 +1883,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -1715,6 +1900,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             2,
@@ -1739,6 +1925,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             9,
@@ -1757,6 +1944,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -1777,6 +1965,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             1,
@@ -1814,15 +2003,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1715,
-    "rarity": 5,
+    "rarity": "RARE",
+    "sourceRarity": 5,
     "adaptiveWeight": 1.15,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "reverse-linked-list-ii",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "reverse-linked-list-ii",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "reverse-linked-list-ii",
+      "name": "Reverse Linked List II"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "reverse-linked-list-ii",
+      "name": "Reverse Linked List II"
+    },
     "functionName": "reverseBetween",
     "signature": {
       "parameters": "values, left, right",
@@ -1881,6 +2083,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [
             1
@@ -1895,6 +2098,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1,
@@ -1911,6 +2115,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -1929,6 +2134,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -1951,6 +2157,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             5,
@@ -1973,6 +2180,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -1993,6 +2201,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -2015,6 +2224,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             1,
@@ -2050,15 +2260,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1750,
-    "rarity": 1,
+    "rarity": "COMMON",
+    "sourceRarity": 1,
     "adaptiveWeight": 1.3,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "swap-nodes-in-pairs",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "swap-nodes-in-pairs",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "swap-nodes-in-pairs",
+      "name": "Swap Nodes in Pairs"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "swap-nodes-in-pairs",
+      "name": "Swap Nodes in Pairs"
+    },
     "functionName": "swapPairs",
     "signature": {
       "parameters": "values",
@@ -2117,6 +2340,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -2125,6 +2349,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -2137,6 +2362,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -2151,6 +2377,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -2167,6 +2394,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -2185,6 +2413,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -2203,6 +2432,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -2223,6 +2453,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             9,
@@ -2262,15 +2493,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1785,
-    "rarity": 2,
+    "rarity": "COMMON",
+    "sourceRarity": 2,
     "adaptiveWeight": 1.45,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "rotate-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "rotate-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "rotate-list",
+      "name": "Rotate List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "rotate-list",
+      "name": "Rotate List"
+    },
     "functionName": "rotateRight",
     "signature": {
       "parameters": "values, k",
@@ -2329,6 +2573,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [],
           "k": 0
@@ -2338,6 +2583,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -2351,6 +2597,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -2366,6 +2613,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -2387,6 +2635,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             0,
@@ -2404,6 +2653,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -2421,6 +2671,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             1,
@@ -2440,6 +2691,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             5,
@@ -2474,15 +2726,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1820,
-    "rarity": 3,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 3,
     "adaptiveWeight": 1.0,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "partition-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "partition-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "partition-list",
+      "name": "Partition List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "partition-list",
+      "name": "Partition List"
+    },
     "functionName": "partition",
     "signature": {
       "parameters": "values, x",
@@ -2541,6 +2806,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [],
           "x": 0
@@ -2550,6 +2816,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -2563,6 +2830,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             2,
@@ -2578,6 +2846,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -2601,6 +2870,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             -3,
@@ -2620,6 +2890,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             5,
@@ -2637,6 +2908,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             2,
@@ -2656,6 +2928,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             0,
@@ -2692,15 +2965,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1855,
-    "rarity": 4,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 4,
     "adaptiveWeight": 1.15,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "remove-duplicates-from-sorted-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "remove-duplicates-from-sorted-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "remove-duplicates-from-sorted-list",
+      "name": "Remove Duplicates from Sorted List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "remove-duplicates-from-sorted-list",
+      "name": "Remove Duplicates from Sorted List"
+    },
     "functionName": "deleteDuplicates",
     "signature": {
       "parameters": "values",
@@ -2759,6 +3045,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -2767,6 +3054,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -2779,6 +3067,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -2792,6 +3081,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -2807,6 +3097,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -2825,6 +3116,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             -2,
@@ -2844,6 +3136,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             5,
@@ -2859,6 +3152,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             1,
@@ -2892,15 +3186,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1890,
-    "rarity": 5,
+    "rarity": "RARE",
+    "sourceRarity": 5,
     "adaptiveWeight": 1.3,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "remove-duplicates-from-sorted-list-ii",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "remove-duplicates-from-sorted-list-ii",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "remove-duplicates-from-sorted-list-ii",
+      "name": "Remove Duplicates from Sorted List II"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "remove-duplicates-from-sorted-list-ii",
+      "name": "Remove Duplicates from Sorted List II"
+    },
     "functionName": "deleteDuplicatesAll",
     "signature": {
       "parameters": "values",
@@ -2959,6 +3266,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -2967,6 +3275,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -2979,6 +3288,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -2990,6 +3300,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -3006,6 +3317,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -3022,6 +3334,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -3038,6 +3351,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             -1,
@@ -3056,6 +3370,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             2,
@@ -3090,15 +3405,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1925,
-    "rarity": 1,
+    "rarity": "COMMON",
+    "sourceRarity": 1,
     "adaptiveWeight": 1.45,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "add-two-numbers",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "add-two-numbers",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "add-two-numbers",
+      "name": "Add Two Numbers"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "add-two-numbers",
+      "name": "Add Two Numbers"
+    },
     "functionName": "addTwoNumbers",
     "signature": {
       "parameters": "l1, l2",
@@ -3157,6 +3485,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "l1": [
             0
@@ -3172,6 +3501,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "l1": [
             2,
@@ -3193,6 +3523,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "l1": [
             0
@@ -3210,6 +3541,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "l1": [
             9,
@@ -3228,6 +3560,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "l1": [
             9,
@@ -3248,6 +3581,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "l1": [
             1,
@@ -3265,6 +3599,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "l1": [
             5,
@@ -3289,6 +3624,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "l1": [
             9
@@ -3320,15 +3656,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 1960,
-    "rarity": 2,
+    "rarity": "COMMON",
+    "sourceRarity": 2,
     "adaptiveWeight": 1.0,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "sort-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "sort-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "sort-list",
+      "name": "Sort List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "sort-list",
+      "name": "Sort List"
+    },
     "functionName": "sortList",
     "signature": {
       "parameters": "values",
@@ -3387,6 +3736,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -3395,6 +3745,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -3407,6 +3758,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             2,
@@ -3421,6 +3773,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             4,
@@ -3439,6 +3792,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             -1,
@@ -3459,6 +3813,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             2,
@@ -3477,6 +3832,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             9,
@@ -3497,6 +3853,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             7,
@@ -3536,15 +3893,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Easy",
+    "difficulty": "EASY",
     "rating": 1995,
-    "rarity": 3,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 3,
     "adaptiveWeight": 1.15,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "delete-the-middle-node-of-a-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "delete-the-middle-node-of-a-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "delete-the-middle-node-of-a-linked-list",
+      "name": "Delete the Middle Node of a Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "delete-the-middle-node-of-a-linked-list",
+      "name": "Delete the Middle Node of a Linked List"
+    },
     "functionName": "deleteMiddle",
     "signature": {
       "parameters": "values",
@@ -3603,6 +3973,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": []
         },
@@ -3611,6 +3982,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -3621,6 +3993,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -3634,6 +4007,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -3649,6 +4023,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -3666,6 +4041,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             2,
@@ -3685,6 +4061,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             0,
@@ -3704,6 +4081,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             9,
@@ -3740,15 +4118,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 2030,
-    "rarity": 4,
+    "rarity": "UNCOMMON",
+    "sourceRarity": 4,
     "adaptiveWeight": 1.3,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "maximum-twin-sum-of-a-linked-list",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "maximum-twin-sum-of-a-linked-list",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "maximum-twin-sum-of-a-linked-list",
+      "name": "Maximum Twin Sum of a Linked List"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "maximum-twin-sum-of-a-linked-list",
+      "name": "Maximum Twin Sum of a Linked List"
+    },
     "functionName": "pairSum",
     "signature": {
       "parameters": "values",
@@ -3807,6 +4198,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [
             1,
@@ -3818,6 +4210,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             5,
@@ -3831,6 +4224,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             4,
@@ -3844,6 +4238,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -3859,6 +4254,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             -5,
@@ -3872,6 +4268,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             0,
@@ -3885,6 +4282,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             10,
@@ -3900,6 +4298,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             1,
@@ -3932,15 +4331,28 @@
       "All numeric values fit within the supported integer range.",
       "Operation parameters and indices are valid as specified in the statement."
     ],
-    "difficulty": "Medium",
+    "difficulty": "MEDIUM",
     "rating": 2065,
-    "rarity": 5,
+    "rarity": "RARE",
+    "sourceRarity": 5,
     "adaptiveWeight": 1.45,
     "status": "active",
-    "topic": "linked-list",
-    "subtopic": "reverse-nodes-in-k-group",
-    "pattern": "linked-list-manipulation",
-    "subPattern": "reverse-nodes-in-k-group",
+    "topic": {
+      "slug": "linked-list",
+      "name": "Linked List"
+    },
+    "subtopic": {
+      "slug": "reverse-nodes-in-k-group",
+      "name": "Reverse Nodes in k-Group"
+    },
+    "pattern": {
+      "slug": "linked-list-manipulation",
+      "name": "Linked List Manipulation"
+    },
+    "subPattern": {
+      "slug": "reverse-nodes-in-k-group",
+      "name": "Reverse Nodes in k-Group"
+    },
     "functionName": "reverseKGroup",
     "signature": {
       "parameters": "values, k",
@@ -3999,6 +4411,7 @@
     },
     "testCases": [
       {
+        "position": 1,
         "input": {
           "values": [],
           "k": 2
@@ -4008,6 +4421,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 2,
         "input": {
           "values": [
             1
@@ -4021,6 +4435,7 @@
         "category": "NORMAL"
       },
       {
+        "position": 3,
         "input": {
           "values": [
             1,
@@ -4036,6 +4451,7 @@
         "category": "EDGE"
       },
       {
+        "position": 4,
         "input": {
           "values": [
             1,
@@ -4053,6 +4469,7 @@
         "category": "BOUNDARY"
       },
       {
+        "position": 5,
         "input": {
           "values": [
             1,
@@ -4074,6 +4491,7 @@
         "category": "CORNER"
       },
       {
+        "position": 6,
         "input": {
           "values": [
             1,
@@ -4095,6 +4513,7 @@
         "category": "STRESS"
       },
       {
+        "position": 7,
         "input": {
           "values": [
             1,
@@ -4118,6 +4537,7 @@
         "category": "RANDOM"
       },
       {
+        "position": 8,
         "input": {
           "values": [
             0,
