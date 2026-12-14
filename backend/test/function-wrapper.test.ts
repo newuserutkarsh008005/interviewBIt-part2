@@ -60,12 +60,13 @@ describe("function execution wrapper", () => {
   });
 
   it("fails closed for missing visibility and missing expected output", () => {
-    expect(() => toExecutionTestCases({
+    const legacyVisibility = toExecutionTestCases({
       functionName: "solve",
       signature: { params: [{ name: "value" }] },
       starterCode: { python: "def solve(value): return value" },
       testCases: [{ args: [1], expected: 1 }]
-    }, "python", 32)).not.toThrow();
+    }, "python", 32);
+    expect(legacyVisibility.testCases[0]?.hidden).toBe(true);
 
     expect(() => toExecutionTestCases({
       functionName: "solve",
