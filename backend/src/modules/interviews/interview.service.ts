@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import { buildInterviewReportSummary } from "./interview.metrics.js";
+import { buildInterviewReportSummary, calculatePauseExtension } from "./interview.metrics.js";
 
 export type InterviewMode = "ADAPTIVE" | "COMPANY" | "STRESS";
 
@@ -306,7 +306,7 @@ export class InterviewService {
         ? interview.configuration as Record<string, unknown> : {};
       const changed = await this.prisma.interview.updateMany({
         where: { id: interview.id, userId, status: "ACTIVE", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        data: { status: "PAUSED", configuration: { ...config, pausedAt: now.toISOString() } }
+        data: { status: "PAUSED", configuration: { ...config, pausedAt: now.toISOString() } as any }
       });
       if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
       return this.prisma.interview.findUnique({ where: { id: interview.id } });
@@ -317,15 +317,16 @@ export class InterviewService {
       const config = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
         ? interview.configuration as Record<string, unknown> : {};
       const pausedAt = typeof config.pausedAt === "string" ? new Date(config.pausedAt) : now;
-      const pauseMs = Number.isNaN(pausedAt.getTime()) ? 0 : Math.max(0, now.getTime() - pausedAt.getTime());
+      const pauseResult = calculatePauseExtension(interview.expiresAt, Number.isNaN(pausedAt.getTime()) ? null : pausedAt, now);
+      const pauseMs = pauseResult.pauseMs;
       const totalPausedMs = Number(config.totalPausedMs ?? 0) + pauseMs;
-      const expiresAt = interview.expiresAt ? new Date(interview.expiresAt.getTime() + pauseMs) : null;
+      const expiresAt = pauseResult.expiresAt;
       const changed = await this.prisma.interview.updateMany({
         where: { id: interview.id, userId, status: "PAUSED" },
         data: {
           status: "ACTIVE",
           expiresAt,
-          configuration: { ...config, pausedAt: null, totalPausedMs }
+          configuration: { ...config, pausedAt: null, totalPausedMs } as any
         }
       });
       if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
@@ -351,7 +352,7 @@ export class InterviewService {
           data: {
             status: "COMPLETED",
             completedAt: now,
-            ...(interview.status === "PAUSED" ? { configuration: { ...currentConfig, pausedAt: null, totalPausedMs } } : {})
+            ...(interview.status === "PAUSED" ? { configuration: { ...currentConfig, pausedAt: null, totalPausedMs } as any } : {})
           }
         });
         if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
