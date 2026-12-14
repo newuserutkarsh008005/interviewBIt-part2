@@ -44,9 +44,17 @@ export function functionArgumentsForTest(test: any, parameters: string[]): unkno
   throw new Error("Question test case does not contain function arguments");
 }
 
+function canonicalizeJson(value: any): any {
+  if (Array.isArray(value)) return value.map(canonicalizeJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalizeJson(value[key])]));
+  }
+  return value;
+}
+
 export function serializeFunctionExpected(value: unknown): string {
   if (value === undefined) throw new Error("Question test case is missing its expected output");
-  const serialized = JSON.stringify(value);
+  const serialized = JSON.stringify(canonicalizeJson(value));
   if (serialized === undefined) throw new Error("Question expected output cannot be serialized");
   return serialized;
 }
@@ -68,7 +76,13 @@ import json as __ib_json
 import sys as __ib_sys
 __ib_args = __ib_json.loads(__ib_sys.stdin.read() or "[]")
 __ib_result = ${functionName}(*__ib_args)
-print(__ib_json.dumps(__ib_result, separators=(",", ":"), ensure_ascii=False))
+def __ib_canonical(value):
+    if isinstance(value, dict):
+        return {key: __ib_canonical(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [__ib_canonical(item) for item in value]
+    return value
+print(__ib_json.dumps(__ib_canonical(__ib_result), separators=(",", ":"), ensure_ascii=False))
 `;
   }
 
@@ -83,8 +97,15 @@ process.stdin.on("end", () => {
   try {
     const __ib_args = JSON.parse(__ib_input || "[]");
     const __ib_result = ${functionName}(...__ib_args);
+    const __ib_canonical = (__ib_value) => {
+      if (Array.isArray(__ib_value)) return __ib_value.map(__ib_canonical);
+      if (__ib_value && typeof __ib_value === "object") {
+        return Object.fromEntries(Object.keys(__ib_value).sort().map((__ib_key) => [__ib_key, __ib_canonical(__ib_value[__ib_key])]));
+      }
+      return __ib_value;
+    };
     Promise.resolve(__ib_result).then((__ib_value) => {
-      const __ib_output = JSON.stringify(__ib_value);
+      const __ib_output = JSON.stringify(__ib_canonical(__ib_value));
       if (__ib_output === undefined) throw new Error("Function returned an unserializable value");
       process.stdout.write(__ib_output);
     }).catch((__ib_error) => {
