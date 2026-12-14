@@ -78,7 +78,10 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       interviewQuestionId: z.string().uuid(),
       kind: z.enum(["RUN", "SUBMIT"]),
       language: z.enum(["c", "cpp", "java", "python", "javascript"]),
-      sourceCode: z.string().min(1).max(env.ONLINECOMPILER_MAX_SOURCE_BYTES),
+      sourceCode: z.string().min(1).refine(
+        (value) => Buffer.byteLength(value, "utf8") <= env.ONLINECOMPILER_MAX_SOURCE_BYTES,
+        { message: `Source code exceeds ${env.ONLINECOMPILER_MAX_SOURCE_BYTES} UTF-8 bytes` }
+      ),
       idempotencyKey: z.string().max(100).regex(/^[\x20-\x7E]*$/).optional()
     });
     const parsed = schema.safeParse(req.body);
@@ -256,6 +259,14 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
         evaluatedAt: new Date()
       }
     });
+
+    // An incomplete or internally failed judge result is not a candidate attempt.
+    if (verdict === "INTERNAL_ERROR") {
+      res.status(503).json({
+        error: { code: "JUDGING_INCOMPLETE", message: "The judge could not complete every test case. Please retry with a new idempotency key." }
+      });
+      return;
+    }
 
     // RUN is exploratory: only official SUBMIT requests affect attempts and rating.
     if (parsed.data.kind === "SUBMIT") {
