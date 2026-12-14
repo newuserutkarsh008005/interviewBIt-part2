@@ -42,7 +42,7 @@ describe("candidate question serialization", () => {
 
     expect(response.status).toBe(200);
     const question = response.body.data[0];
-    expect(question.visibleTests).toHaveLength(1);
+    expect(question.testCases).toHaveLength(1);
     expect(question.visibleTests[0].stdin).toEqual({ value: 1 });
     expect(question.visibleTests[0]).not.toHaveProperty("expectedOutput");
 
