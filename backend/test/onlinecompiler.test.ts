@@ -124,4 +124,40 @@ describe("OnlineCompiler provider", () => {
     expect(result.total).toBe(2);
   });
 
+
+  it("sends run-tests using the documented request contract", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      verdict: "accepted", score: 100, passed: 1, total: 1, compile_error: null,
+      tests: [{ verdict: "accepted", hidden: false, output: "2", error: "", exit_code: 0 }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = new OnlineCompilerProvider({ baseUrl: "https://api.onlinecompiler.io", apiKey: "test-key", timeoutMs: 1000 });
+    await provider.runTests({
+      language: "python",
+      sourceCode: "def solve(x): return x * 2",
+      tests: [{ input: "[2]", expectedOutput: "4", hidden: true }]
+    });
+
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.onlinecompiler.io/api/run-tests/");
+    expect(JSON.parse(String(options.body))).toEqual({
+      compiler: "python-3.14",
+      code: "def solve(x): return x * 2",
+      tests: [{ input: "[2]", expected_output: "4", hidden: true }],
+      checker: "trim",
+      scoring: "all_or_nothing",
+      stop_on_failure: false
+    });
+  });
+
+  it("verifies the configured compiler ids against the public compiler list", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      compilers: ["gcc-15", "g++-15-cpp20", "openjdk-25", "python-3.14", "nodejs-24"].map((id) => ({ id }))
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+
+    const provider = new OnlineCompilerProvider({ baseUrl: "https://api.onlinecompiler.io", apiKey: "test-key", timeoutMs: 1000 });
+    await expect(provider.verifySupportedLanguages()).resolves.toEqual(["c", "cpp", "java", "python", "javascript"]);
+  });
+
 });
