@@ -172,6 +172,7 @@ export class InterviewService {
   }
 
   async get(userId: string, interviewId: string) {
+    await this.expireIfNeeded(userId, interviewId);
     const interview = await this.prisma.interview.findFirst({
       where: { id: interviewId, userId },
       include: { questions: { include: { question: true, submissions: { orderBy: { createdAt: "desc" } } }, orderBy: { position: "asc" } }, reports: true }
