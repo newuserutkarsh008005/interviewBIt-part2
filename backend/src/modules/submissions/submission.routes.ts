@@ -37,6 +37,12 @@ function stdinForTest(args: unknown): string {
   return String(args);
 }
 
+function outputForTest(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  return JSON.stringify(value);
+}
+
 function toCandidateSubmission(submission: any) {
   return {
     id: submission.id,
@@ -170,8 +176,10 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
         const tests = (questionRecord?.testCases ?? []).map((test: any, index: number) => ({
           position: test.position ?? index + 1,
           stdin: stdinForTest(test.args ?? test.stdin ?? test.input ?? ""),
-          expectedOutput: test.expectedOutput ?? test.expected ?? "",
-          hidden: test.isHidden !== false && String(test.category ?? "").toUpperCase() !== "NORMAL" && String(test.category ?? "").toUpperCase() !== "EDGE" && String(test.category ?? "").toUpperCase() !== "BOUNDARY" && String(test.category ?? "").toUpperCase() !== "CORNER"
+          expectedOutput: outputForTest(test.expectedOutput ?? test.expected),
+          hidden: test.isHidden !== false ||
+            String(test.category ?? "").toUpperCase() === "HIDDEN" ||
+            String(test.visibility ?? "").toUpperCase() === "HIDDEN"
         })).slice(0, env.ONLINECOMPILER_MAX_TEST_CASES);
 
         const evaluated = await executions.evaluateHidden({ language: parsed.data.language as any, sourceCode: parsed.data.sourceCode, testCases: tests });
