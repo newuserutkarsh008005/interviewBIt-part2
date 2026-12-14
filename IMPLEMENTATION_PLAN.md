@@ -29,7 +29,7 @@
 
 | Module | Required functionality | APIs | Models | Services / logic | Dependencies | Tests | Status |
 |---|---|---|---|---|---|---|---|
-| Interviews | lifecycle, modes, sequencing, timing, reports | /api/v1/interviews/* | Interview, InterviewQuestion | lifecycle state machine, ownership, candidate-safe detail DTO | auth, questions | serialization regression added; execution pending; Neon integration pending | IN_PROGRESS |
+| Interviews | lifecycle, modes, sequencing, timing, reports | /api/v1/interviews/*, /:id/report | Interview, InterviewQuestion, Report | ownership-scoped transitions; pause-aware timer; active-question progression; expiry handling; aggregate report generation | auth, questions, submissions | metrics unit tests added; full branch verification pending; Neon integration pending | IN_PROGRESS |
 | Submissions | save, run, submit, history, idempotency | /api/v1/submissions/* | CodeSubmission | RUN is exploratory; SUBMIT requires idempotency key; only visible diagnostics returned | OnlineCompiler | route regressions added; execution pending | IN_PROGRESS |
 | OnlineCompiler execution | sync run API, run-tests API, compiler IDs, verdict normalization, key/quota/timeout handling | /api/v1/execution/run, /api/v1/execution/languages | execution lifecycle fields | provider adapter; compiler IDs verified from official docs; Free-plan 32-test request cap | OnlineCompiler REST API | provider contract/compiler tests added; execution pending; Python 3.14 live check previously passed | IN_PROGRESS |
 
@@ -100,3 +100,17 @@
 - Function-based question harnesses map the actual question-bank signatures and test inputs into Python/JavaScript function calls.
 - Empty, oversized, malformed, or incomplete test suites cannot produce Accepted.
 - Verification and frontend API-contract integration remain pending.
+
+
+## Phase 2 implementation snapshot — 2026-12-14
+
+- Work is isolated on `phase-2-interview-lifecycle`, based on the latest Phase 1 feature-branch commit. `main` remains untouched.
+- Start transitions the first pending interview question to IN_PROGRESS.
+- Pause stores the pause timestamp in the existing Interview.configuration JSON and accumulates the active question's elapsed time. Resume extends expiresAt by the paused duration and restarts the active question clock.
+- Timed-out interviews transition to EXPIRED when fetched or when a lifecycle action detects expiry; pending questions become SKIPPED and the active question becomes FAILED with elapsed time preserved.
+- Accepted official submissions finish the current question and activate the next pending question. Only IN_PROGRESS questions can receive submissions.
+- Completion finalizes remaining pending/active questions and creates or updates a versioned aggregate Report in the same database transaction.
+- Added candidate-owned `GET /api/v1/interviews/:id/report`; report is unavailable until completion.
+- Report includes question counts, attempts, accuracy, active elapsed duration, time spent, verdict counts, topic breakdown, and rating deltas. It excludes source code and hidden-test diagnostics.
+- No Prisma schema change or migration was introduced. Pause metadata uses the existing JSON configuration field. No migration was applied and no database was accessed.
+- Verification is pending; Claude/local CI must run clean install, typecheck, tests, and build before this phase is considered complete.
