@@ -21,17 +21,17 @@
 |---|---|---|---|---|---|---|---|
 | Authentication and users | Google login/callback, stable `sub` synchronization, JWT access tokens, rotating refresh sessions, logout/revocation, RBAC, ownership | /api/v1/auth/google, /callback, /refresh, /logout, /sessions, /me, /users/* | User, Identity, RefreshSession, RevokedToken | Passport provider adapter, Prisma persistence, HMAC/CSRF/OAuth state, JWT and session services | Passport, Google OIDC, Prisma, JWT, cookies | security unit tests; integration pending database | IMPLEMENTED |
 | Taxonomy | Topic/subtopic/pattern CRUD and hierarchy validation | /taxonomy/* | Topic, Subtopic, Pattern | tree validation | Prisma | unit/integration | NOT_STARTED |
-| Question bank | Candidate-safe search/filter/detail plus hidden-test isolation | /api/v1/questions/* | existing 160 JSON records | JSON parsing and server-side hidden metadata exclusion | file system, Zod | unit/integration | IMPLEMENTED |
-| Test cases | visible/hidden cases and result aggregation | /api/v1/execution/run; /api/v1/submissions | QuestionTestCase | OnlineCompiler run-tests server-side hidden-test evaluation | OnlineCompiler | mocked unit tests pending execution | IN_PROGRESS |
+| Question bank | Candidate-safe search/filter/detail plus hidden-test isolation | /api/v1/questions/* | existing 160 JSON records | allowlisted DTO; visible only when isHidden=false | file system, Zod | candidate serialization regression tests added; execution pending | IN_PROGRESS |
+| Test cases | visible/hidden cases and result aggregation | /api/v1/execution/run; /api/v1/submissions | QuestionTestCase | function harness for Python/JS; server-side hidden judging; reject empty/incomplete suites | OnlineCompiler | wrapper, provider and route regressions added; execution pending | IN_PROGRESS |
 | Companies | profiles, mappings, frequencies, freshness | /companies/* | Company, CompanyQuestion, frequencies | readiness/frequency calculations | questions | unit/integration | NOT_STARTED |
 
 ## Phase 3 — Interviews and Execution
 
 | Module | Required functionality | APIs | Models | Services / logic | Dependencies | Tests | Status |
 |---|---|---|---|---|---|---|---|
-| Interviews | lifecycle, modes, sequencing, timing, reports | /api/v1/interviews/* | Interview, InterviewQuestion | lifecycle state machine, ownership, selection | auth, questions | unit tests added; Neon integration pending | IMPLEMENTED |
-| Submissions | save, run, submit, history, idempotency | /api/v1/submissions/* | CodeSubmission | attempt/results aggregation, hidden-test evaluation | OnlineCompiler | 6 route-level integration tests | TESTED |
-| OnlineCompiler execution | sync run API, run-tests API, compiler IDs, verdict normalization, key/quota/timeout handling | /api/v1/execution/run, /api/v1/execution/languages | execution lifecycle fields | provider adapter and hidden-test evaluator | OnlineCompiler REST API | mocked tests; Python 3.14 live check only | IN_PROGRESS |
+| Interviews | lifecycle, modes, sequencing, timing, reports | /api/v1/interviews/* | Interview, InterviewQuestion | lifecycle state machine, ownership, candidate-safe detail DTO | auth, questions | serialization regression added; execution pending; Neon integration pending | IN_PROGRESS |
+| Submissions | save, run, submit, history, idempotency | /api/v1/submissions/* | CodeSubmission | RUN is exploratory; SUBMIT requires idempotency key; only visible diagnostics returned | OnlineCompiler | route regressions added; execution pending | IN_PROGRESS |
+| OnlineCompiler execution | sync run API, run-tests API, compiler IDs, verdict normalization, key/quota/timeout handling | /api/v1/execution/run, /api/v1/execution/languages | execution lifecycle fields | provider adapter; compiler IDs verified from official docs; Free-plan 32-test request cap | OnlineCompiler REST API | provider contract/compiler tests added; execution pending; Python 3.14 live check previously passed | IN_PROGRESS |
 
 ## Phase 4 — Rating and Selection
 
@@ -84,9 +84,19 @@
 | Employers | organizations, assessments, evaluations | /employers/* | employer entities | NOT_STARTED |
 | Entitlements | feature checks and usage limits | /entitlements/* | entitlement entities | NOT_STARTED |
 
-## Existing repository state
-- 160 question JSON records across 8 files.
-- No backend source files under backend/src.
-- No frontend source files under frontend/src.
-- No Prisma schema or migration.
-- Dependencies not installed in node_modules.
+## Current repository snapshot
+- 160 question JSON records across 8 topic files.
+- Backend and frontend source trees are present.
+- Prisma schema and migration history are present; no migration was applied by this Phase 1 branch.
+- Existing security commits 752053d and 293a429 are preserved on main.
+- Phase 1 implementation work is on `phase-1-secure-question-judging`; tests/typechecks/builds have not yet been run against this branch.
+- Current question bank supplies function starter templates for Python and JavaScript. C, C++, and Java compiler IDs are verified, but function-based question wrappers for those languages are not yet implemented; the API rejects unsupported question-language combinations rather than pretending they work.
+
+## Phase 1 implementation scope
+- Question list/detail responses use candidate-safe test projections; only explicit `isHidden: false` tests are public.
+- Interview detail and submission history use allowlisted candidate DTOs; reference solutions, interviewer notes, and raw execution diagnostics are excluded.
+- RUN evaluates visible sample tests and does not update official attempts, question status, or rating.
+- SUBMIT evaluates all test cases, requires an idempotency key, and exposes only visible per-test diagnostics plus aggregate hidden-test counts.
+- Function-based question harnesses map the actual question-bank signatures and test inputs into Python/JavaScript function calls.
+- Empty, oversized, malformed, or incomplete test suites cannot produce Accepted.
+- Verification and frontend API-contract integration remain pending.
