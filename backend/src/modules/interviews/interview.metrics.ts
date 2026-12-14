@@ -75,7 +75,7 @@ export function buildInterviewReportSummary(input: {
     rating: {
       delta: ratingDelta,
       updates: input.ratings.length,
-      latest: input.ratings.length ? input.ratings[input.ratings.length - 1].ratingAfter : null
+      latest: input.ratings.at(-1)?.ratingAfter ?? null
     }
   };
 }
