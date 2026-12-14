@@ -240,6 +240,39 @@ describe("Submission routes", () => {
     expect(diagnostics.results[2]).not.toHaveProperty("stderr");
   });
 
+
+  it("RUN executes only visible samples and does not update official attempts or rating", async () => {
+    const submissionId = randomUUID();
+    const prisma = createMockPrisma({
+      interviewQuestionFindUnique: vi.fn().mockResolvedValue(interviewQuestion),
+      codeSubmissionCreate: vi.fn().mockResolvedValue({ id: submissionId }),
+      codeSubmissionUpdate: vi.fn().mockImplementation(({ data }) => Promise.resolve({ id: submissionId, ...data })),
+      interviewFindUnique: vi.fn().mockResolvedValue(activeInterview)
+    });
+    mockEvaluateHidden.mockResolvedValue({
+      passed: 1, total: 1, verdict: "Accepted",
+      results: [{ verdict: "Accepted", passed: true, stdout: "3\\n", stderr: "", executionTime: 10, memoryUsed: 100, providerStatus: "success" }]
+    });
+
+    const response = await request(buildApp(prisma)).post("/submissions").send(validBody);
+
+    expect(response.status).toBe(200);
+    expect(mockEvaluateHidden).toHaveBeenCalledWith(expect.objectContaining({
+      testCases: [expect.objectContaining({ hidden: false })]
+    }));
+    expect(prisma.interviewQuestion.update).not.toHaveBeenCalled();
+    expect(mockHandleSubmissionCompleted).not.toHaveBeenCalled();
+  });
+
+  it("requires an idempotency key for official submissions", async () => {
+    const response = await request(buildApp(createMockPrisma()))
+      .post("/submissions")
+      .send({ ...validBody, kind: "SUBMIT" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("IDEMPOTENCY_KEY_REQUIRED");
+  });
+
   it("provider failure changes RUNNING to FAILED", async () => {
     const submissionId = randomUUID();
     const prisma = createMockPrisma({
