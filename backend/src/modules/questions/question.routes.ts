@@ -1,48 +1,118 @@
 import { Router } from "express";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { z } from "zod";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import type { Environment } from "../../config/environment.js";
 
 const querySchema = z.object({
   topic: z.string().optional(),
+  subtopic: z.string().optional(),
+  pattern: z.string().optional(),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).optional(),
-  search: z.string().max(100).optional(),
+  search: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 });
 
-async function readQuestions() {
-  const directory = path.resolve(process.cwd(), "../question");
-  const files = (await fs.readdir(directory)).filter((file) => file.endsWith(".json"));
-  const questions = [];
-  for (const file of files) {
-    const parsed = JSON.parse(await fs.readFile(path.join(directory, file), "utf8"));
-    if (Array.isArray(parsed)) questions.push(...parsed);
+const questionInclude = {
+  topic: true,
+  Subtopic: true,
+  Pattern: true,
+  testCases: {
+    where: { isHidden: false },
+    orderBy: { position: "asc" as const }
   }
-  return questions;
+} as const;
+
+function parseConstraints(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string") {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      return [value];
+    }
+  }
+  return [];
 }
 
-/**
- * Fail closed: a test is public only when the source explicitly marks it
- * visible. Legacy/missing visibility metadata must never expose test data.
- */
-function isCandidateVisibleTest(testCase: any): boolean {
-  return testCase?.isHidden === false &&
-    String(testCase?.category ?? "").toUpperCase() !== "HIDDEN" &&
-    String(testCase?.visibility ?? "").toUpperCase() !== "HIDDEN";
-}
-
-function toCandidateTest(testCase: any) {
-  return {
-    position: testCase.position,
-    category: testCase.category,
-    stdin: testCase.stdin ?? testCase.input ?? testCase.args
+function candidateQuestion(question: any, detail = false) {
+  const safe = {
+    slug: question.slug,
+    title: question.title,
+    difficulty: question.difficulty,
+    rating: question.rating,
+    rarity: question.rarity,
+    topic: { slug: question.topic.slug, name: question.topic.name },
+    subtopic: { slug: question.Subtopic.slug, name: question.Subtopic.name },
+    pattern: { slug: question.Pattern.slug, name: question.Pattern.name },
+    subPattern: question.subPattern,
+    statement: question.statement,
+    constraints: parseConstraints(question.constraints),
+    signature: question.signature,
+    starterCode: question.starterCode,
+    expectedTimeComplexity: question.expectedTimeComplexity,
+    expectedSpaceComplexity: question.expectedSpaceComplexity,
+    concepts: question.concepts,
+    prerequisites: question.prerequisites,
+    edgeCaseConcepts: question.edgeCaseConcepts,
+    resources: question.resources,
+    ...(detail ? {
+      visibleTests: question.testCases.map((test: any) => ({
+        position: test.position,
+        category: test.category,
+        stdin: test.args
+      }))
+    } : {
+      testCases: question.testCases.map((test: any) => ({
+        position: test.position,
+        category: test.category,
+        stdin: test.args
+      }))
+    })
   };
+  return safe;
 }
 
-export function createQuestionRouter(_env: Environment) {
+export function createQuestionRouter(prisma: PrismaClient, _env: Environment) {
   const router = Router();
+
+  router.get("/taxonomy", async (_req, res) => {
+    const rows = await prisma.question.findMany({
+      where: { status: "PUBLISHED" },
+      select: { topic: true, Subtopic: true, Pattern: true }
+    });
+
+    const topics = new Map<string, {
+      slug: string;
+      name: string;
+      subtopics: Map<string, { slug: string; name: string }>;
+      patterns: Map<string, { slug: string; name: string }>;
+    }>();
+
+    for (const row of rows) {
+      const topic = topics.get(row.topic.slug) ?? {
+        slug: row.topic.slug,
+        name: row.topic.name,
+        subtopics: new Map(),
+        patterns: new Map()
+      };
+      topic.subtopics.set(row.Subtopic.slug, { slug: row.Subtopic.slug, name: row.Subtopic.name });
+      topic.patterns.set(row.Pattern.slug, { slug: row.Pattern.slug, name: row.Pattern.name });
+      topics.set(topic.slug, topic);
+    }
+
+    res.json({
+      data: [...topics.values()]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((topic) => ({
+          slug: topic.slug,
+          name: topic.name,
+          subtopics: [...topic.subtopics.values()].sort((a, b) => a.name.localeCompare(b.name)),
+          patterns: [...topic.patterns.values()].sort((a, b) => a.name.localeCompare(b.name))
+        }))
+    });
+  });
 
   router.get("/", async (req, res) => {
     const parsed = querySchema.safeParse(req.query);
@@ -51,66 +121,48 @@ export function createQuestionRouter(_env: Environment) {
       return;
     }
 
-    const all = await readQuestions();
-    const active = all.filter((question: any) => question.status === "active");
-    const filtered = active.filter((question: any) => {
-      const topicMatch = !parsed.data.topic || question.topic?.slug === parsed.data.topic;
-      const difficultyMatch = !parsed.data.difficulty || question.difficulty?.toUpperCase() === parsed.data.difficulty;
-      const searchMatch = !parsed.data.search || `${question.title} ${question.statement}`.toLowerCase().includes(parsed.data.search.toLowerCase());
-      return topicMatch && difficultyMatch && searchMatch;
-    });
-    const offset = (parsed.data.page - 1) * parsed.data.limit;
-    const items = filtered.slice(offset, offset + parsed.data.limit).map((question: any) => ({
-      slug: question.slug,
-      title: question.title,
-      difficulty: question.difficulty,
-      rating: question.rating,
-      rarity: question.rarity,
-      topic: question.topic,
-      subtopic: question.subtopic,
-      pattern: question.pattern,
-      statement: question.statement,
-      constraints: question.constraints,
-      signature: question.signature,
-      starterCode: question.starterCode,
-      expectedTimeComplexity: question.expectedTimeComplexity,
-      expectedSpaceComplexity: question.expectedSpaceComplexity,
-      concepts: question.concepts,
-      prerequisites: question.prerequisites,
-      edgeCaseConcepts: question.edgeCaseConcepts,
-      testCases: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
-    }));
+    const { topic, subtopic, pattern, difficulty, search, page, limit } = parsed.data;
+    const where = {
+      status: "PUBLISHED" as const,
+      ...(difficulty ? { difficulty } : {}),
+      ...(topic ? { topic: { slug: topic } } : {}),
+      ...(subtopic ? { Subtopic: { slug: subtopic } } : {}),
+      ...(pattern ? { Pattern: { slug: pattern } } : {}),
+      ...(search ? {
+        OR: [
+          { title: { contains: search, mode: "insensitive" as const } },
+          { statement: { contains: search, mode: "insensitive" as const } }
+        ]
+      } : {})
+    };
 
-    res.json({ data: items, pagination: { page: parsed.data.page, limit: parsed.data.limit, total: filtered.length } });
+    const [questions, total] = await Promise.all([
+      prisma.question.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: [{ rating: "asc" }, { slug: "asc" }],
+        include: questionInclude
+      }),
+      prisma.question.count({ where })
+    ]);
+
+    res.json({
+      data: questions.map((question) => candidateQuestion(question)),
+      pagination: { page, limit, total }
+    });
   });
 
   router.get("/:slug", async (req, res) => {
-    const all = await readQuestions();
-    const question = all.find((item: any) => item.slug === req.params.slug && item.status === "active");
+    const question = await prisma.question.findFirst({
+      where: { slug: req.params.slug, status: "PUBLISHED" },
+      include: questionInclude
+    });
     if (!question) {
       res.status(404).json({ error: { code: "QUESTION_NOT_FOUND", message: "Question not found" } });
       return;
     }
-    const safe = {
-      slug: question.slug,
-      title: question.title,
-      difficulty: question.difficulty,
-      rating: question.rating,
-      topic: question.topic,
-      subtopic: question.subtopic,
-      pattern: question.pattern,
-      statement: question.statement,
-      constraints: question.constraints,
-      signature: question.signature,
-      starterCode: question.starterCode,
-      expectedTimeComplexity: question.expectedTimeComplexity,
-      expectedSpaceComplexity: question.expectedSpaceComplexity,
-      concepts: question.concepts,
-      prerequisites: question.prerequisites,
-      edgeCaseConcepts: question.edgeCaseConcepts,
-      visibleTests: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
-    };
-    res.json({ data: safe });
+    res.json({ data: candidateQuestion(question, true) });
   });
 
   return router;
