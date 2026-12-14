@@ -38,7 +38,7 @@ export function createApp(prisma: PrismaClient, env: Environment) {
       return;
     }
     try {
-      await prisma.$queryRaw\`SELECT 1\`;
+      await prisma.$queryRaw`SELECT 1`;
       res.json({ status: "ok", database: "ok" });
     } catch {
       res.status(503).json({ status: "degraded", database: "unavailable" });
