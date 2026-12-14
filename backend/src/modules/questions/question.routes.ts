@@ -78,7 +78,7 @@ export function createQuestionRouter(_env: Environment) {
       concepts: question.concepts,
       prerequisites: question.prerequisites,
       edgeCaseConcepts: question.edgeCaseConcepts,
-      visibleTests: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
+      testCases: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
     }));
 
     res.json({ data: items, pagination: { page: parsed.data.page, limit: parsed.data.limit, total: filtered.length } });
