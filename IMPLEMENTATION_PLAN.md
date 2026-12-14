@@ -21,7 +21,7 @@
 |---|---|---|---|---|---|---|---|
 | Authentication and users | Google login/callback, stable `sub` synchronization, JWT access tokens, rotating refresh sessions, logout/revocation, RBAC, ownership | /api/v1/auth/google, /callback, /refresh, /logout, /sessions, /me, /users/* | User, Identity, RefreshSession, RevokedToken | Passport provider adapter, Prisma persistence, HMAC/CSRF/OAuth state, JWT and session services | Passport, Google OIDC, Prisma, JWT, cookies | security unit tests; integration pending database | IMPLEMENTED |
 | Taxonomy | Topic/subtopic/pattern CRUD and hierarchy validation | /taxonomy/* | Topic, Subtopic, Pattern | tree validation | Prisma | unit/integration | NOT_STARTED |
-| Question bank | Candidate-safe search/filter/detail plus hidden-test isolation | /api/v1/questions/* | existing 160 JSON records | allowlisted DTO; visible only when isHidden=false | file system, Zod | candidate serialization regression tests added; execution pending | IN_PROGRESS |
+| Question bank | Validated JSON import, PostgreSQL-backed candidate search/filter/detail, taxonomy, hidden-test isolation | /api/v1/questions/*, /api/v1/questions/taxonomy | existing 160 JSON records | Zod validation; collision-safe slugs; transactional idempotent import; allowlisted DTO; visible only when isHidden=false | Prisma, Zod | validator and route tests added; clean branch verification pending | IN_PROGRESS |
 | Test cases | visible/hidden cases and result aggregation | /api/v1/execution/run; /api/v1/submissions | QuestionTestCase | function harness for Python/JS; server-side hidden judging; reject empty/incomplete suites | OnlineCompiler | wrapper, provider and route regressions added; execution pending | IN_PROGRESS |
 | Companies | profiles, mappings, frequencies, freshness | /companies/* | Company, CompanyQuestion, frequencies | readiness/frequency calculations | questions | unit/integration | NOT_STARTED |
 
@@ -114,3 +114,16 @@
 - Report includes question counts, attempts, accuracy, active elapsed duration, time spent, verdict counts, topic breakdown, and rating deltas. It excludes source code and hidden-test diagnostics.
 - No Prisma schema change or migration was introduced. Pause metadata uses the existing JSON configuration field. No migration was applied and no database was accessed.
 - Verification is pending; Claude/local CI must run clean install, typecheck, tests, and build before this phase is considered complete.
+
+
+## Question Bank v1 implementation snapshot — 2026-12-14
+
+- Confirmed eight committed JSON datasets under `question/`, 20 records each (160 total).
+- Dataset scan found 20 records marked active and 140 marked DRAFT. Only active/published records are exposed by candidate APIs; draft records remain unavailable until explicitly promoted.
+- All 160 records have Python and JavaScript starter code and eight test cases each. C, C++, and Java starter templates are not present in this initial bank.
+- Found three duplicate source question slugs and three pattern slugs reused across topics. Import validation now namespaces collisions deterministically by topic without editing source JSON.
+- Added Zod validation for JSON shape, required metadata, executable starter code, test inputs/expected outputs, unique test positions, and duplicate normalized slugs.
+- Import command defaults to a no-database dry run. Explicit writes require `npm run questions:import:apply` from `backend/`.
+- Import writes are transactional and synchronize test cases. Only an explicit `isHidden: false` is imported as visible.
+- Candidate question list, detail, and taxonomy endpoints now query PostgreSQL and use allowlisted DTOs. Hidden tests and reference/interviewer data are excluded.
+- No database connection, migration, seed import, deployment, or Neon write was performed. Typecheck and tests remain pending on a clean checkout.
