@@ -339,9 +339,20 @@ export class InterviewService {
         throw new Error("INTERVIEW_EXPIRED");
       }
       return this.prisma.$transaction(async (tx) => {
+        const currentConfig = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
+          ? interview.configuration as Record<string, unknown> : {};
+        const pauseStarted = interview.status === "PAUSED" && typeof currentConfig.pausedAt === "string"
+          ? new Date(currentConfig.pausedAt) : null;
+        const finalPauseMs = pauseStarted && !Number.isNaN(pauseStarted.getTime())
+          ? Math.max(0, now.getTime() - pauseStarted.getTime()) : 0;
+        const totalPausedMs = Number(currentConfig.totalPausedMs ?? 0) + finalPauseMs;
         const changed = await tx.interview.updateMany({
-          where: { id: interview.id, userId, status: interview.status },
-          data: { status: "COMPLETED", completedAt: now }
+          where: { id: interview.id, userId, status: interview.status, ...(interview.status === "ACTIVE" ? { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } : {}) },
+          data: {
+            status: "COMPLETED",
+            completedAt: now,
+            ...(interview.status === "PAUSED" ? { configuration: { ...currentConfig, pausedAt: null, totalPausedMs } } : {})
+          }
         });
         if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
         await tx.interviewQuestion.updateMany({
