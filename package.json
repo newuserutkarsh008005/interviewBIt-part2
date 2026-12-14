@@ -21,7 +21,8 @@
     "db:migrate": "npm run db:migrate -w backend",
     "onlinecompiler:live": "npm run onlinecompiler:live -w backend",
     "env:check": "npm run env:check -w backend",
-    "questions:import": "npm run questions:import -w backend"
+    "questions:import": "npm run questions:import -w backend",
+    "questions:validate": "npm run questions:validate -w backend"
   },
   "devDependencies": {
     "concurrently": "10.1.0"

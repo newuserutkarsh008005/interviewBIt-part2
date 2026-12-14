@@ -47,6 +47,30 @@ describe("question bank validation", () => {
     ]);
   });
 
+  it("allows questions in one topic to share a pattern", () => {
+    const result = validateQuestionBankFiles([
+      { file: "arrays.json", content: JSON.stringify([record({ slug: "first" }), record({ slug: "second" })]) }
+    ]);
+
+    expect(result.errors).toEqual([]);
+    expect(result.records.map((item) => item.pattern.slug)).toEqual(["lookup", "lookup"]);
+  });
+
+  it("rejects pattern slugs that still collide after topic namespacing", () => {
+    const result = validateQuestionBankFiles([
+      {
+        file: "collision.json",
+        content: JSON.stringify([
+          record({ slug: "first" }),
+          record({ slug: "second", topic: { slug: "hashing", name: "Hashing" } }),
+          record({ slug: "third", pattern: { slug: "arrays-lookup", name: "Arrays Lookup" } })
+        ])
+      }
+    ]);
+
+    expect(result.errors).toContain("duplicate pattern slug after topic namespacing: arrays-lookup");
+  });
+
   it("rejects records without expected output or executable starter code", () => {
     const invalid = record({
       starterCode: {},

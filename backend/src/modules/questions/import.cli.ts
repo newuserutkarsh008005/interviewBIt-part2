@@ -10,7 +10,7 @@ const directory = path.resolve(process.cwd(), "../question");
 function enumDifficulty(value: string) {
   return value.toUpperCase() as "EASY" | "MEDIUM" | "HARD";
 }
-function enumRarity(value: string) {
+function enumRarity(value?: string) {
   return (value ?? "COMMON").toUpperCase() as "COMMON" | "UNCOMMON" | "RARE";
 }
 function testCategory(value?: string) {
@@ -26,8 +26,8 @@ async function main() {
   const { records, errors } = validateQuestionBankFiles(sourceFiles);
 
   if (errors.length) {
-    console.error(\`Question bank validation failed with \${errors.length} issue(s):\`);
-    for (const error of errors) console.error(\`- \${error}\`);
+    console.error(`Question bank validation failed with ${errors.length} issue(s):`);
+    for (const error of errors) console.error(`- ${error}`);
     process.exitCode = 1;
     return;
   }
@@ -123,7 +123,7 @@ async function main() {
         });
       }
     }, { timeout: 120_000 });
-    console.log(\`Imported/synchronized \${records.length} questions in one transaction.\`);
+    console.log(`Imported/synchronized ${records.length} questions in one transaction.`);
   } finally {
     await prisma.$disconnect();
   }
