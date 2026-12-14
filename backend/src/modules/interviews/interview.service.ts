@@ -209,6 +209,91 @@ export class InterviewService {
     return { items, page, limit, total };
   }
 
+  private async expireIfNeeded(userId: string, interviewId: string, now = new Date()) {
+    const expired = await this.prisma.interview.updateMany({
+      where: { id: interviewId, userId, status: "ACTIVE", expiresAt: { lte: now } },
+      data: { status: "EXPIRED" }
+    });
+    if (expired.count) {
+      await this.prisma.interviewQuestion.updateMany({
+        where: { interviewId, status: "PENDING" },
+        data: { status: "SKIPPED", finishedAt: now }
+      });
+      await this.prisma.interviewQuestion.updateMany({
+        where: { interviewId, status: "IN_PROGRESS" },
+        data: { status: "FAILED", finishedAt: now }
+      });
+    }
+    return expired.count > 0;
+  }
+
+  private async buildReport(tx: any, interviewId: string, userId: string, completedAt: Date) {
+    const interview = await tx.interview.findFirst({
+      where: { id: interviewId, userId },
+      include: {
+        questions: {
+          include: {
+            question: { include: { topic: true, subtopic: true, Pattern: true } },
+            submissions: { orderBy: { createdAt: "asc" } }
+          },
+          orderBy: { position: "asc" }
+        }
+      }
+    });
+    if (!interview) throw new Error("INTERVIEW_NOT_FOUND");
+
+    const questions = interview.questions;
+    const solved = questions.filter((item: any) => item.status === "SOLVED").length;
+    const failed = questions.filter((item: any) => item.status === "FAILED").length;
+    const skipped = questions.filter((item: any) => item.status === "SKIPPED").length;
+    const attempted = questions.filter((item: any) => item.attempts > 0).length;
+    const totalAttempts = questions.reduce((sum: number, item: any) => sum + item.attempts, 0);
+    const totalTimeSec = questions.reduce((sum: number, item: any) => sum + item.timeSpentSec, 0);
+    const verdictCounts: Record<string, number> = {};
+    const topicMap = new Map<string, { topic: string; total: number; solved: number; attempts: number; timeSpentSec: number }>();
+
+    for (const item of questions) {
+      const verdict = item.finalVerdict ?? (item.status === "SKIPPED" ? "SKIPPED" : item.status);
+      verdictCounts[verdict] = (verdictCounts[verdict] ?? 0) + 1;
+      const topicName = item.question.topic?.name ?? "Uncategorized";
+      const current = topicMap.get(topicName) ?? { topic: topicName, total: 0, solved: 0, attempts: 0, timeSpentSec: 0 };
+      current.total += 1;
+      current.solved += item.status === "SOLVED" ? 1 : 0;
+      current.attempts += item.attempts;
+      current.timeSpentSec += item.timeSpentSec;
+      topicMap.set(topicName, current);
+    }
+
+    const ratingRows = await tx.userRatingHistory.findMany({
+      where: { userId, interviewQuestionId: { in: questions.map((item: any) => item.id) } },
+      select: { delta: true, ratingBefore: true, ratingAfter: true }
+    });
+    const ratingDelta = ratingRows.reduce((sum: number, row: any) => sum + row.delta, 0);
+    const summary = {
+      version: "interview-report-v1",
+      interviewId,
+      mode: interview.mode,
+      status: "COMPLETED",
+      startedAt: interview.startedAt,
+      completedAt,
+      durationSec: interview.durationSec,
+      elapsedSec: interview.startedAt ? Math.max(0, Math.round((completedAt.getTime() - interview.startedAt.getTime()) / 1000) - Number((interview.configuration as any)?.totalPausedMs ?? 0) / 1000) : 0,
+      questions: { total: questions.length, solved, failed, skipped, attempted, totalAttempts },
+      accuracyPercent: attempted ? Math.round((solved / attempted) * 10000) / 100 : 0,
+      totalTimeSec,
+      averageTimePerQuestionSec: questions.length ? Math.round(totalTimeSec / questions.length) : 0,
+      verdictCounts,
+      topicBreakdown: [...topicMap.values()],
+      rating: { delta: ratingDelta, updates: ratingRows.length, latest: ratingRows.length ? ratingRows[ratingRows.length - 1].ratingAfter : null }
+    };
+
+    return tx.report.upsert({
+      where: { interviewId },
+      create: { id: randomUUID(), interviewId, policyVersion: "interview-report-v1", summary },
+      update: { policyVersion: "interview-report-v1", summary }
+    });
+  }
+
   private async transition(userId: string, interviewId: string, action: "start" | "pause" | "resume" | "complete" | "abandon") {
     const interview = await this.prisma.interview.findFirst({ where: { id: interviewId, userId } });
     if (!interview) return null;
@@ -216,26 +301,103 @@ export class InterviewService {
     const now = new Date();
     if (action === "start") {
       if (interview.status !== "CREATED") throw new Error("INVALID_INTERVIEW_TRANSITION");
-      const durationSec = interview.durationSec;
-      return this.prisma.interview.update({ where: { id: interview.id }, data: { status: "ACTIVE", startedAt: now, expiresAt: durationSec ? new Date(now.getTime() + durationSec * 1000) : null } });
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const changed = await tx.interview.updateMany({
+          where: { id: interview.id, userId, status: "CREATED" },
+          data: {
+            status: "ACTIVE",
+            startedAt: now,
+            expiresAt: interview.durationSec ? new Date(now.getTime() + interview.durationSec * 1000) : null
+          }
+        });
+        if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+        const first = await tx.interviewQuestion.findFirst({ where: { interviewId, status: "PENDING" }, orderBy: { position: "asc" } });
+        if (first) await tx.interviewQuestion.updateMany({
+          where: { id: first.id, status: "PENDING" },
+          data: { status: "IN_PROGRESS", startedAt: now }
+        });
+        return tx.interview.findUnique({ where: { id: interview.id } });
+      });
+      return updated;
     }
+
     if (action === "pause") {
-      if (interview.status !== "ACTIVE") throw new Error("INVALID_INTERVIEW_TRANSITION");
-      return this.prisma.interview.update({ where: { id: interview.id }, data: { status: "PAUSED" } });
+      if (interview.status !== "ACTIVE" || (interview.expiresAt && interview.expiresAt <= now)) {
+        await this.expireIfNeeded(userId, interviewId, now);
+        throw new Error("INVALID_INTERVIEW_TRANSITION");
+      }
+      const config = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
+        ? interview.configuration as Record<string, unknown> : {};
+      const changed = await this.prisma.interview.updateMany({
+        where: { id: interview.id, userId, status: "ACTIVE", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+        data: { status: "PAUSED", configuration: { ...config, pausedAt: now.toISOString() } }
+      });
+      if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+      return this.prisma.interview.findUnique({ where: { id: interview.id } });
     }
+
     if (action === "resume") {
       if (interview.status !== "PAUSED") throw new Error("INVALID_INTERVIEW_TRANSITION");
-      return this.prisma.interview.update({ where: { id: interview.id }, data: { status: "ACTIVE" } });
+      const config = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
+        ? interview.configuration as Record<string, unknown> : {};
+      const pausedAt = typeof config.pausedAt === "string" ? new Date(config.pausedAt) : now;
+      const pauseMs = Number.isNaN(pausedAt.getTime()) ? 0 : Math.max(0, now.getTime() - pausedAt.getTime());
+      const totalPausedMs = Number(config.totalPausedMs ?? 0) + pauseMs;
+      const expiresAt = interview.expiresAt ? new Date(interview.expiresAt.getTime() + pauseMs) : null;
+      const changed = await this.prisma.interview.updateMany({
+        where: { id: interview.id, userId, status: "PAUSED" },
+        data: {
+          status: "ACTIVE",
+          expiresAt,
+          configuration: { ...config, pausedAt: null, totalPausedMs }
+        }
+      });
+      if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+      return this.prisma.interview.findUnique({ where: { id: interview.id } });
     }
+
     if (action === "complete") {
       if (!["ACTIVE", "PAUSED"].includes(interview.status as string)) throw new Error("INVALID_INTERVIEW_TRANSITION");
+      if (interview.status === "ACTIVE" && interview.expiresAt && interview.expiresAt <= now) {
+        await this.expireIfNeeded(userId, interviewId, now);
+        throw new Error("INTERVIEW_EXPIRED");
+      }
       return this.prisma.$transaction(async (tx) => {
-        const completed = await tx.interview.update({ where: { id: interview.id }, data: { status: "COMPLETED", completedAt: now } });
-        return completed;
+        const changed = await tx.interview.updateMany({
+          where: { id: interview.id, userId, status: interview.status },
+          data: { status: "COMPLETED", completedAt: now }
+        });
+        if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+        await tx.interviewQuestion.updateMany({
+          where: { interviewId, status: "PENDING" },
+          data: { status: "SKIPPED", finishedAt: now }
+        });
+        const activeQuestion = await tx.interviewQuestion.findFirst({ where: { interviewId, status: "IN_PROGRESS" } });
+        if (activeQuestion) {
+          const spent = activeQuestion.startedAt ? Math.max(0, Math.round((now.getTime() - activeQuestion.startedAt.getTime()) / 1000)) : 0;
+          await tx.interviewQuestion.update({
+            where: { id: activeQuestion.id },
+            data: { status: "FAILED", finishedAt: now, timeSpentSec: { increment: spent } }
+          });
+        }
+        await this.buildReport(tx, interviewId, userId, now);
+        return tx.interview.findUnique({ where: { id: interview.id } });
       });
     }
-    if (interview.status === "COMPLETED" || interview.status === "ABANDONED") throw new Error("INVALID_INTERVIEW_TRANSITION");
-    return this.prisma.interview.update({ where: { id: interview.id }, data: { status: "ABANDONED", abandonedAt: now } });
+
+    if (["COMPLETED", "ABANDONED", "EXPIRED"].includes(interview.status as string)) {
+      throw new Error("INVALID_INTERVIEW_TRANSITION");
+    }
+    const changed = await this.prisma.interview.updateMany({
+      where: { id: interview.id, userId, status: interview.status },
+      data: { status: "ABANDONED", abandonedAt: now }
+    });
+    if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+    await this.prisma.interviewQuestion.updateMany({
+      where: { interviewId, status: "PENDING" },
+      data: { status: "SKIPPED", finishedAt: now }
+    });
+    return this.prisma.interview.findUnique({ where: { id: interview.id } });
   }
 
   start(userId: string, id: string) { return this.transition(userId, id, "start"); }
