@@ -225,19 +225,17 @@ describe("Submission routes", () => {
     expect(res.status).toBe(200);
     const diagnostics = res.body.data.diagnostics;
     expect(diagnostics).toBeDefined();
-    expect(diagnostics.results).toHaveLength(3);
+    expect(diagnostics.results).toHaveLength(1);
 
-    // Position 1 is visible (isHidden: false) — should include stdout/stderr
-    expect(diagnostics.results[0].stdout).toBe("3\n");
+    // Only the visible sample result is returned.
+    expect(diagnostics.results[0].stdout).toBe("3\\n");
     expect(diagnostics.results[0].stderr).toBe("");
 
-    // Position 2 is hidden (isHidden: true) — must NOT include stdout/stderr
-    expect(diagnostics.results[1]).not.toHaveProperty("stdout");
-    expect(diagnostics.results[1]).not.toHaveProperty("stderr");
-
-    // Position 3 is hidden (isHidden: true) — must NOT include stdout/stderr
-    expect(diagnostics.results[2]).not.toHaveProperty("stdout");
-    expect(diagnostics.results[2]).not.toHaveProperty("stderr");
+    // Hidden per-case verdicts and diagnostics are not returned.
+    const responseText = JSON.stringify(res.body);
+    expect(responseText).not.toContain("hidden-answer-sentinel");
+    expect(responseText).not.toContain("debug-info");
+    expect(responseText).not.toContain("wrong\\n");
   });
 
 
