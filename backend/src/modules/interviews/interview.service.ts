@@ -312,12 +312,24 @@ export class InterviewService {
       }
       const config = interview.configuration && typeof interview.configuration === "object" && !Array.isArray(interview.configuration)
         ? interview.configuration as Record<string, unknown> : {};
-      const changed = await this.prisma.interview.updateMany({
-        where: { id: interview.id, userId, status: "ACTIVE", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        data: { status: "PAUSED", configuration: { ...config, pausedAt: now.toISOString() } as any }
+      return this.prisma.$transaction(async (tx) => {
+        const changed = await tx.interview.updateMany({
+          where: { id: interview.id, userId, status: "ACTIVE", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          data: { status: "PAUSED", configuration: { ...config, pausedAt: now.toISOString() } as any }
+        });
+        if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+        const activeQuestion = await tx.interviewQuestion.findFirst({ where: { interviewId, status: "IN_PROGRESS" } });
+        if (activeQuestion) {
+          const spent = activeQuestion.startedAt
+            ? Math.max(0, Math.round((now.getTime() - activeQuestion.startedAt.getTime()) / 1000))
+            : 0;
+          await tx.interviewQuestion.update({
+            where: { id: activeQuestion.id },
+            data: { timeSpentSec: { increment: spent }, startedAt: null }
+          });
+        }
+        return tx.interview.findUnique({ where: { id: interview.id } });
       });
-      if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
-      return this.prisma.interview.findUnique({ where: { id: interview.id } });
     }
 
     if (action === "resume") {
@@ -329,16 +341,25 @@ export class InterviewService {
       const pauseMs = pauseResult.pauseMs;
       const totalPausedMs = Number(config.totalPausedMs ?? 0) + pauseMs;
       const expiresAt = pauseResult.expiresAt;
-      const changed = await this.prisma.interview.updateMany({
-        where: { id: interview.id, userId, status: "PAUSED" },
-        data: {
-          status: "ACTIVE",
-          expiresAt,
-          configuration: { ...config, pausedAt: null, totalPausedMs } as any
+      return this.prisma.$transaction(async (tx) => {
+        const changed = await tx.interview.updateMany({
+          where: { id: interview.id, userId, status: "PAUSED" },
+          data: {
+            status: "ACTIVE",
+            expiresAt,
+            configuration: { ...config, pausedAt: null, totalPausedMs } as any
+          }
+        });
+        if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
+        const activeQuestion = await tx.interviewQuestion.findFirst({ where: { interviewId, status: "IN_PROGRESS" } });
+        if (activeQuestion) {
+          await tx.interviewQuestion.update({
+            where: { id: activeQuestion.id },
+            data: { startedAt: now }
+          });
         }
+        return tx.interview.findUnique({ where: { id: interview.id } });
       });
-      if (!changed.count) throw new Error("INVALID_INTERVIEW_TRANSITION");
-      return this.prisma.interview.findUnique({ where: { id: interview.id } });
     }
 
     if (action === "complete") {
