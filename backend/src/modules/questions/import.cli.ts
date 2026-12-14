@@ -117,8 +117,8 @@ async function main() {
             category: testCategory(test.category),
             // Only an explicit false is public. HIDDEN category always remains private.
             isHidden: test.isHidden !== false || test.category?.toUpperCase() === "HIDDEN",
-            args: (test.args ?? test.stdin ?? test.input) as object,
-            expected: (test.expected ?? test.expectedOutput) as object
+            args: (Object.hasOwn(test, "args") ? test.args : Object.hasOwn(test, "stdin") ? test.stdin : test.input) as any,
+            expected: (Object.hasOwn(test, "expected") ? test.expected : test.expectedOutput) as any
           }))
         });
       }
