@@ -220,7 +220,7 @@ describe("Submission routes", () => {
       ]
     });
 
-    const res = await request(app).post("/submissions").send({ ...validBody, kind: "SUBMIT" });
+    const res = await request(app).post("/submissions").send({ ...validBody, kind: "SUBMIT", idempotencyKey: randomUUID() });
 
     expect(res.status).toBe(200);
     const diagnostics = res.body.data.diagnostics;
