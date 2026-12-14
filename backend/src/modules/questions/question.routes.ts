@@ -23,7 +23,25 @@ async function readQuestions() {
   return questions;
 }
 
-export function createQuestionRouter(env: Environment) {
+/**
+ * Fail closed: a test is public only when the source explicitly marks it
+ * visible. Legacy/missing visibility metadata must never expose test data.
+ */
+function isCandidateVisibleTest(testCase: any): boolean {
+  return testCase?.isHidden === false &&
+    String(testCase?.category ?? "").toUpperCase() !== "HIDDEN" &&
+    String(testCase?.visibility ?? "").toUpperCase() !== "HIDDEN";
+}
+
+function toCandidateTest(testCase: any) {
+  return {
+    position: testCase.position,
+    category: testCase.category,
+    stdin: testCase.stdin ?? testCase.input ?? testCase.args
+  };
+}
+
+export function createQuestionRouter(_env: Environment) {
   const router = Router();
 
   router.get("/", async (req, res) => {
@@ -60,7 +78,7 @@ export function createQuestionRouter(env: Environment) {
       concepts: question.concepts,
       prerequisites: question.prerequisites,
       edgeCaseConcepts: question.edgeCaseConcepts,
-      testCases: question.testCases?.filter((testCase: any) => testCase.visibility !== "HIDDEN" && testCase.category !== "HIDDEN").map((testCase: any) => ({ position: testCase.position, category: testCase.category, stdin: testCase.stdin ?? testCase.input, expectedOutput: undefined }))
+      visibleTests: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
     }));
 
     res.json({ data: items, pagination: { page: parsed.data.page, limit: parsed.data.limit, total: filtered.length } });
@@ -90,8 +108,7 @@ export function createQuestionRouter(env: Environment) {
       concepts: question.concepts,
       prerequisites: question.prerequisites,
       edgeCaseConcepts: question.edgeCaseConcepts,
-      visibleTests: question.testCases?.filter((testCase: any) => testCase.visibility !== "HIDDEN" && testCase.category !== "HIDDEN")
-        .map((testCase: any) => ({ position: testCase.position, category: testCase.category, stdin: testCase.stdin ?? testCase.input }))
+      visibleTests: (question.testCases ?? []).filter(isCandidateVisibleTest).map(toCandidateTest)
     };
     res.json({ data: safe });
   });
