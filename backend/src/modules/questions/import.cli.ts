@@ -89,7 +89,7 @@ async function main() {
           referenceSolution: (record.referenceSolution ?? undefined) as object | undefined,
           expectedTimeComplexity: record.expectedTimeComplexity,
           expectedSpaceComplexity: record.expectedSpaceComplexity,
-          acceptableApproaches: (record.acceptableApproaches ?? []).map((item: any) => String(item.name ?? item)),
+          acceptableApproaches: (Array.isArray(record.acceptableApproaches) ? record.acceptableApproaches : []).map((item: any) => String(item?.name ?? item)),
           concepts: (record.concepts ?? []) as string[],
           prerequisites: (record.prerequisites ?? []) as string[],
           commonMistakes: (record.commonMistakes ?? []) as string[],
