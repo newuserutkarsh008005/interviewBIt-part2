@@ -49,6 +49,19 @@ export function createInterviewRouter(prisma: PrismaClient, env: Environment) {
     res.json({ data: interview });
   });
 
+  router.get("/:id/report", requireAuth(prisma, env), async (req, res) => {
+    const interview = await service.get(req.user!.id, String(req.params.id));
+    if (!interview) {
+      res.status(404).json({ error: { code: "INTERVIEW_NOT_FOUND", message: "Interview not found" } });
+      return;
+    }
+    if (interview.status !== "COMPLETED" || !interview.reports) {
+      res.status(409).json({ error: { code: "REPORT_NOT_READY", message: "The interview report is available after completion" } });
+      return;
+    }
+    res.json({ data: interview.reports });
+  });
+
   const mutate = (action: "start" | "pause" | "resume" | "complete" | "abandon") => async (req: any, res: any) => {
     try {
       const interview = await service[action](req.user!.id, String(req.params.id));
