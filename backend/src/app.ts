@@ -38,7 +38,7 @@ export function createApp(prisma: PrismaClient, env: Environment) {
       return;
     }
     try {
-      await prisma.$queryRaw`SELECT 1`;
+      await prisma.$queryRaw\`SELECT 1\`;
       res.json({ status: "ok", database: "ok" });
     } catch {
       res.status(503).json({ status: "degraded", database: "unavailable" });
@@ -61,7 +61,7 @@ export function createApp(prisma: PrismaClient, env: Environment) {
 
   app.use("/api/v1/auth", authLimiter, createAuthRouter(prisma, env));
   app.use("/api/v1/execution", executionLimiter, createExecutionRouter(prisma, env));
-  app.use("/api/v1/questions", createQuestionRouter(env));
+  app.use("/api/v1/questions", createQuestionRouter(prisma, env));
   app.use("/api/v1/ai", authLimiter, createAiRouter(prisma, env));
   app.use("/api/v1/interviews", authLimiter, createInterviewRouter(prisma, env));
   app.use("/api/v1/submissions", executionLimiter, createSubmissionRouter(prisma, env));
