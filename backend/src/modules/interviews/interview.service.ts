@@ -393,6 +393,18 @@ export class InterviewService {
       where: { interviewId, status: "PENDING" },
       data: { status: "SKIPPED", finishedAt: now }
     });
+    const activeQuestion = await this.prisma.interviewQuestion.findFirst({
+      where: { interviewId, status: "IN_PROGRESS" }
+    });
+    if (activeQuestion) {
+      const spent = activeQuestion.startedAt
+        ? Math.max(0, Math.round((now.getTime() - activeQuestion.startedAt.getTime()) / 1000))
+        : 0;
+      await this.prisma.interviewQuestion.update({
+        where: { id: activeQuestion.id },
+        data: { status: "FAILED", finishedAt: now, timeSpentSec: { increment: spent } }
+      });
+    }
     return this.prisma.interview.findUnique({ where: { id: interview.id } });
   }
 
