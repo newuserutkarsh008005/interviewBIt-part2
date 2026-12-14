@@ -31,6 +31,7 @@ describe("function execution wrapper", () => {
     expect(serializeFunctionExpected([2, 1])).toBe("[2,1]");
     expect(serializeFunctionExpected("hello")).toBe('"hello"');
     expect(serializeFunctionExpected(true)).toBe("true");
+    expect(serializeFunctionExpected({ z: 1, a: { y: 2, b: 3 } })).toBe('{"a":{"b":3,"y":2},"z":1}');
   });
 
   it("creates Python and JavaScript invocation harnesses", () => {
