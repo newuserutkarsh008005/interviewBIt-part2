@@ -4,29 +4,27 @@ import request from "supertest";
 import { createQuestionRouter } from "../src/modules/questions/question.routes.js";
 import type { Environment } from "../src/config/environment.js";
 
-const questionRecord = {
-  slug: "candidate-safe-question",
-  title: "Candidate Safe Question",
-  status: "active",
-  difficulty: "Easy",
-  rating: 1200,
-  statement: "Return the input value.",
-  constraints: [],
-  signature: { params: [{ name: "value" }] },
-  starterCode: { python: "def solve(value): return value" },
-  referenceSolution: { python: "SECRET_REFERENCE_SOLUTION" },
-  interviewerIntent: "SECRET_INTERVIEWER_NOTE",
-  testCases: [
-    { position: 1, category: "NORMAL", isHidden: false, input: { value: 1 }, expectedOutput: 1 },
-    { position: 2, category: "EDGE", isHidden: true, input: { value: 2 }, expectedOutput: "SECRET_HIDDEN_EXPECTED" },
-    { position: 3, category: "NORMAL", input: { value: 3 }, expectedOutput: 3 }
-  ]
-};
-
 vi.mock("node:fs/promises", () => ({
   default: {
     readdir: vi.fn().mockResolvedValue(["questions.json"]),
-    readFile: vi.fn().mockResolvedValue(JSON.stringify([questionRecord]))
+    readFile: vi.fn().mockResolvedValue(JSON.stringify([{
+      slug: "candidate-safe-question",
+      title: "Candidate Safe Question",
+      status: "active",
+      difficulty: "Easy",
+      rating: 1200,
+      statement: "Return the input value.",
+      constraints: [],
+      signature: { params: [{ name: "value" }] },
+      starterCode: { python: "def solve(value): return value" },
+      referenceSolution: { python: "SECRET_REFERENCE_SOLUTION" },
+      interviewerIntent: "SECRET_INTERVIEWER_NOTE",
+      testCases: [
+        { position: 1, category: "NORMAL", isHidden: false, input: { value: 1 }, expectedOutput: 1 },
+        { position: 2, category: "EDGE", isHidden: true, input: { value: 2 }, expectedOutput: "SECRET_HIDDEN_EXPECTED" },
+        { position: 3, category: "NORMAL", input: { value: 3 }, expectedOutput: 3 }
+      ]
+    }]))
   }
 }));
 
