@@ -57,7 +57,7 @@ describe("candidate interview serialization", () => {
       }],
       reports: null
     });
-    const service = new InterviewService({ interview: { findFirst } } as any);
+    const service = new InterviewService({ interview: { findFirst, updateMany: vi.fn().mockResolvedValue({ count: 0 }) } } as any);
 
     const result = await service.get("candidate-1", "interview-1");
     const question = result!.questions[0]!.question;
@@ -78,7 +78,7 @@ describe("candidate interview serialization", () => {
 
   it("returns null for an interview not owned by the candidate", async () => {
     const findFirst = vi.fn().mockResolvedValue(null);
-    const service = new InterviewService({ interview: { findFirst } } as any);
+    const service = new InterviewService({ interview: { findFirst, updateMany: vi.fn().mockResolvedValue({ count: 0 }) } } as any);
     await expect(service.get("candidate-1", "other-interview")).resolves.toBeNull();
   });
 });
