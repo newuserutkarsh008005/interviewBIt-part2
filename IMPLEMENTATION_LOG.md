@@ -323,3 +323,25 @@ Work is isolated on branch `phase-1-secure-question-judging`. No database migrat
 
 ### Next verification
 Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` from the branch. Fix any failures before merging. Do not apply migrations or deploy as part of this phase.
+
+
+---
+
+## 2026-12-14 — Phase 2 interview lifecycle implementation (verification pending)
+
+Branch: `phase-2-interview-lifecycle`
+
+- Corrected interview start/pause/resume/complete/abandon lifecycle transitions with ownership-scoped conditional updates.
+- Timer starts when the interview starts, not when it is created.
+- Pausing stores a timestamp in Interview.configuration, pauses the active question clock, and resume extends the deadline by the exact paused duration.
+- Active question time is accumulated only while the interview is running, including across multiple pauses.
+- Expired interviews are marked EXPIRED on interview detail reads or lifecycle transitions; pending questions are skipped and the active question is failed with time preserved.
+- Starting an interview activates the first pending question. An accepted official submission marks it solved and activates the next pending question. Submissions are restricted to the active question.
+- Completing an interview finalizes pending/active questions and upserts a versioned aggregate report in the same transaction.
+- Added `GET /api/v1/interviews/:id/report`, ownership-scoped and available only after completion.
+- Added pure report metrics for elapsed time, question outcomes, accuracy, attempts, topic breakdown and rating deltas, plus unit tests.
+- No Prisma schema changes, migrations, database access, or deployments were performed.
+
+### Verification pending
+- The Phase 2 branch has not been run locally. Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` in a clean worktree.
+- Phase 1 verification is also still pending on the branch; do not merge until all checks pass.
