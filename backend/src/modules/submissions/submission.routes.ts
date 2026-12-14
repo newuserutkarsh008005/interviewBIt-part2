@@ -54,7 +54,7 @@ function normalizeVerdict(verdict: string): string {
   if (verdict === "Compilation Error") return "COMPILATION_ERROR";
   if (verdict === "Runtime Error") return "RUNTIME_ERROR";
   if (verdict === "Time Limit Exceeded") return "TIME_LIMIT_EXCEEDED";
-  if (verdict === "Memory Limit Exceeded") return "MEMORY_LIMIT_EXCEEDED";
+  if (verdict === "Memory Limit Exceeded") return "RUNTIME_ERROR";
   return "INTERNAL_ERROR";
 }
 
