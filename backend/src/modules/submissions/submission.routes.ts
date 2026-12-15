@@ -146,6 +146,20 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
     let completed;
     try {
       completed = await prisma.$transaction(async (tx) => {
+        // Check the deadline using the database clock only after acquiring the row lock.
+        // A submission may have finished before expiry but waited here until after it.
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id"
+          FROM "Interview"
+          WHERE "id" = ${interview.id}::uuid
+            AND "userId" = ${req.user!.id}::uuid
+            AND "status" = 'ACTIVE'::"InterviewStatus"
+            AND "updatedAt" = ${fresh.updatedAt}
+            AND ("expiresAt" IS NULL OR "expiresAt" > clock_timestamp())
+          FOR UPDATE
+        `;
+        if (locked.length !== 1) return null;
+
         const finalizedAt = new Date();
         const guarded = await tx.interview.updateMany({
           where: {
