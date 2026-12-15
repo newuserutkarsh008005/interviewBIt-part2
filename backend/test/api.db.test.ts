@@ -127,6 +127,41 @@ describe("new API", () => {
     expect(await a.call("get", "/ratings/current")).toMatchObject({ rating: 1200, ratedQuestions: 0 });
   });
 
+  it("serializes practice submission creation against ending the session", async () => {
+    const session = await a.call("post", "/practice/sessions", { body: { difficulty: "EASY" }, status: 201 });
+    const slug = session.recommendation.questions[0].slug;
+    const before = await prisma.practiceSubmission.count({ where: { userId: a.user.id, sessionId: session.id } });
+
+    let release!: () => void;
+    let acquired!: () => void;
+    const lockAcquired = new Promise<void>((resolve) => { acquired = resolve; });
+    const lockReleased = new Promise<void>((resolve) => { release = resolve; });
+    const lockHolder = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "PracticeSession" WHERE "id" = ${session.id}::uuid FOR UPDATE`;
+      acquired();
+      await lockReleased;
+    });
+    await lockAcquired;
+
+    const ending = a.call("post", "/practice/sessions/{id}/end", {
+      path: `/practice/sessions/${session.id}/end`
+    });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const submission = a.call("post", "/practice/submissions", {
+      body: {
+        questionSlug: slug, sessionId: session.id, kind: "RUN",
+        language: "python", sourceCode: solve(slug), idempotencyKey: "end-race"
+      },
+      status: 409
+    });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    release();
+
+    await Promise.all([lockHolder, ending, submission]);
+    expect(await prisma.practiceSubmission.count({ where: { userId: a.user.id, sessionId: session.id } })).toBe(before);
+    expect((await prisma.practiceSession.findUniqueOrThrow({ where: { id: session.id } })).status).toBe("ENDED");
+  }, 10_000);
+
   it("covers a company stress-free interview end to end, then reports on it", async () => {
     await a.call("post", "/interviews", { body: { mode: "COMPANY", companySlug: "nobody" }, status: 422 });
     let interview = await a.call("post", "/interviews", { body: { mode: "COMPANY", companySlug: "fixture-co", durationSec: 600 }, status: 201 });
