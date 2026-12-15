@@ -38,7 +38,7 @@ curl -b jar -c jar -H "x-csrf-token: $TOKEN" -H "content-type: application/json"
 | Stress | Implemented | `stress-v1.0`, timing counts only. Pauses made before this version are not recorded, so their time counts as used. |
 | Rating and mastery | Implemented | |
 | Analytics and reports | Implemented | Computed on request from stored rows. |
-| AI assistance | Existing, not re-verified | Needs `AI_PROVIDER` and a key; disabled answers 503. |
+| AI assistance | Implemented; not live-verified | Gemini is the only implemented provider. Missing credentials or unsupported provider selections answer 503. |
 
 ## Not available
 
