@@ -49,4 +49,13 @@ describe("OnlineCompiler provider", () => {
     const timeoutProvider = new OnlineCompilerProvider({ baseUrl: "https://api.onlinecompiler.io", apiKey: "test-key", timeoutMs: 5 });
     await expect(timeoutProvider.run({ language: "python", sourceCode: "print(1)", stdin: "" })).rejects.toMatchObject({ code: "ONLINECOMPILER_TIMEOUT", statusCode: 504 });
   });
+  it("bounds the public compiler-list request with the configured timeout", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+    })));
+    const provider = new OnlineCompilerProvider({ baseUrl: "https://api.onlinecompiler.io", apiKey: "", timeoutMs: 5 });
+    await expect(provider.verifySupportedLanguages()).rejects.toMatchObject({
+      code: "ONLINECOMPILER_TIMEOUT", statusCode: 504
+    });
+  });
 });
