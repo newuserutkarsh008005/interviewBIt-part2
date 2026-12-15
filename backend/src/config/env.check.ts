@@ -38,7 +38,8 @@ if (!parsed.success) {
   const onlineCompilerValid = !onlineCompilerEnabled || (isSet(env.ONLINECOMPILER_BASE_URL) && isSet(onlineCompilerKey));
 
   const aiEnabled = env.AI_PROVIDER !== "disabled";
-  const aiValid = !aiEnabled || (isSet(env.AI_API_KEY) && isSet(env.AI_MODEL));
+  const aiSupported = env.AI_PROVIDER === "disabled" || env.AI_PROVIDER === "gemini";
+  const aiValid = !aiEnabled || (aiSupported && isSet(env.AI_API_KEY) && isSet(env.AI_MODEL));
 
   const emailEnabled = env.EMAIL_PROVIDER !== "disabled";
   let emailValid = !emailEnabled;
