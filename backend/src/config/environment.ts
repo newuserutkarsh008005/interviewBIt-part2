@@ -101,7 +101,9 @@ export const environmentSchema = z.object({
   HEALTH_CHECK_ENABLED: z.enum(["true", "false"]).default("true")
 }).superRefine((value, context) => {
   // Browsers reject SameSite=None cookies unless Secure is also enabled.
-  if (value.COOKIE_SAMESITE === "none" && value.COOKIE_SECURE !== "true") {
+  if (value.NODE_ENV === "production" && value.COOKIE_SECURE !== "true") {
+    context.addIssue({ code: "custom", path: ["COOKIE_SECURE"], message: "COOKIE_SECURE must be true in production" });
+  } else if (value.COOKIE_SAMESITE === "none" && value.COOKIE_SECURE !== "true") {
     context.addIssue({ code: "custom", path: ["COOKIE_SECURE"], message: "COOKIE_SECURE must be true when COOKIE_SAMESITE is none" });
   }
 });
