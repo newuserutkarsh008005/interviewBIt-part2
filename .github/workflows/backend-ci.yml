@@ -60,5 +60,9 @@ jobs:
         run: DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" npm run db:migrate -w backend
       - run: npm run typecheck -w backend
       - run: npm run build -w backend
+      - name: Verify generated API documentation
+        run: |
+          npm run docs -w backend
+          git diff --exit-code -- backend/docs/openapi.yaml backend/docs/API_CATALOG.md
       - run: npm run test:db -w backend
       - run: npm run test -w backend
