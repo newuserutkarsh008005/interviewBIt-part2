@@ -54,10 +54,11 @@ curl -b jar -c jar -H "x-csrf-token: $TOKEN" -H "content-type: application/json"
   unrated and repeatable, a question can be practised before it appears in an interview.
 - **Selection (`selection-v2`):** unseen questions first, then weak topics and patterns (solved below 60%), then
   closest rating, then slug. STRESS aims at the lowest rating instead.
-- **Rate limits** per IP per window (default 15 minutes): 600 requests overall; 100 for sign-in, refresh and logout;
+- **Rate limits** per client IP per window (default 15 minutes): 600 requests overall; 100 for sign-in, refresh and logout;
   100 for AI; 20 shared by everything that runs code (interview, practice and ad-hoc runs).
+- **Reverse proxies:** set `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops (commonly `1` behind one platform load balancer); leave it at `0` for direct/local traffic. Do not set Express trust proxy to `true`.
 - **Streaks and daily progress** use UTC days.
-- The limits above are held in memory: they reset on restart and are not shared between server instances.
+- The limits above use an in-memory store: they reset on restart and are not shared between server instances. Multi-instance deployments need a shared rate-limit store.
 
 ## Endpoint inventory (79)
 
