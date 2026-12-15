@@ -289,6 +289,14 @@ export class InterviewService {
       if (moved.count !== 1) throw invalid();
 
       if (action === "pause" || action === "abandon") await addTime();
+      if (action === "abandon") {
+        for (const item of questions.filter((question) => !question.finishedAt)) {
+          await tx.interviewQuestion.update({
+            where: { id: item.id },
+            data: { status: outcomeOf(item), finishedAt: now }
+          });
+        }
+      }
       if (action === "next" && current) {
         await tx.interviewQuestion.update({ where: { id: current.id }, data: { status: outcomeOf(current), finishedAt: now, timeSpentSec: { increment: spent } } });
       }
