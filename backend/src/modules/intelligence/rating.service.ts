@@ -81,8 +81,7 @@ export class RatingAndMasteryService {
     if (!interviewQuestion) return { ratingUpdated: false };
 
     const verdict = String(submission.verdict || "INTERNAL_ERROR") as EvaluationInput["verdict"];
-    const finalized = Boolean(interviewQuestion.finishedAt) && ["SOLVED", "FAILED", "SKIPPED"].includes(interviewQuestion.status);
-    if (submission.kind === "RUN" || verdict === "INTERNAL_ERROR" || !finalized) return { ratingUpdated: false };
+    if (submission.kind === "RUN" || verdict === "INTERNAL_ERROR") return { ratingUpdated: false };
     return this.evaluate({
       userId: submission.userId,
       interviewQuestionId: interviewQuestion.id,
