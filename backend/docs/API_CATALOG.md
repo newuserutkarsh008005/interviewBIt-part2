@@ -208,5 +208,5 @@ curl -b jar -c jar -H "x-csrf-token: $TOKEN" -H "content-type: application/json"
 
 | Method | Path (under `/api/v1`) | Sign-in | CSRF | Input | Success | Errors |
 |---|---|---|---|---|---|---|
-| POST | `/ai/explain` | yes | yes | kind, context?, question? | 200: Explain an error or concept | 400 401 429 502 503 |
-| POST | `/ai/review` | yes | yes | language, sourceCode, statement? | 200: Review code | 400 401 429 502 503 |
+| POST | `/ai/explain` | yes | yes | kind, context?, question? | 200: Explain an error or concept | 400 401 403 429 502 503 |
+| POST | `/ai/review` | yes | yes | language, sourceCode, statement? | 200: Review code | 400 401 403 429 502 503 |
