@@ -19,71 +19,37 @@ export class AuthService {
   async synchronizeGoogle(claims: GoogleProfileClaims) {
     if (!claims.sub) throw new Error("Google subject identifier is missing");
 
-    const existing = await this.prisma.identity.findUnique({
-      where: { provider_providerSubject: { provider: "GOOGLE", providerSubject: claims.sub } },
-      include: { user: true }
-    });
-
-    if (existing) {
-      await this.prisma.identity.update({
-        where: { id: existing.id },
-        data: {
-          ...(claims.email ? { email: claims.email } : {}),
-          emailVerified: claims.emailVerified ?? false,
-          profileRaw: (claims.profileRaw as object) ?? {},
-          updatedAt: new Date()
-        }
-      });
-      return this.prisma.user.update({
-        where: { id: existing.userId },
-        data: {
-          ...(claims.email ? { email: claims.email } : {}),
-          ...(claims.name ? { name: claims.name } : {}),
-          ...(claims.avatarUrl ? { avatarUrl: claims.avatarUrl } : {}),
-          lastLoginAt: new Date()
-        }
-      });
-    }
-
-    const existingUser = await this.prisma.user.findUnique({ where: { authSubject: claims.sub } });
-    if (existingUser) {
-      await this.prisma.identity.create({
-        data: {
+    // Both unique identities are resolved with database upserts inside one
+    // transaction. Concurrent first logins therefore converge on one user
+    // and one Google identity instead of leaking a P2002 to the OAuth callback.
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const user = await tx.user.upsert({
+        where: { authSubject: claims.sub },
+        create: {
           id: randomUUID(),
-          userId: existingUser.id,
-          provider: "GOOGLE",
-          providerSubject: claims.sub,
-          ...(claims.email ? { email: claims.email } : {}),
-          emailVerified: claims.emailVerified ?? false,
-          profileRaw: (claims.profileRaw as object) ?? {},
-          updatedAt: new Date()
-        }
-      });
-      return this.prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
+          authSubject: claims.sub,
           ...(claims.email ? { email: claims.email } : {}),
           ...(claims.name ? { name: claims.name } : {}),
           ...(claims.avatarUrl ? { avatarUrl: claims.avatarUrl } : {}),
-          lastLoginAt: new Date()
+          lastLoginAt: now
+        },
+        update: {
+          ...(claims.email ? { email: claims.email } : {}),
+          ...(claims.name ? { name: claims.name } : {}),
+          ...(claims.avatarUrl ? { avatarUrl: claims.avatarUrl } : {}),
+          lastLoginAt: now
         }
       });
-    }
 
-    const user = await this.prisma.user.create({
-      data: {
-        id: randomUUID(),
-        authSubject: claims.sub,
-        ...(claims.email ? { email: claims.email } : {}),
-        ...(claims.name ? { name: claims.name } : {}),
-        ...(claims.avatarUrl ? { avatarUrl: claims.avatarUrl } : {}),
-        lastLoginAt: new Date()
-      }
-    });
-
-    try {
-      await this.prisma.identity.create({
-        data: {
+      const identity = await tx.identity.upsert({
+        where: {
+          provider_providerSubject: {
+            provider: "GOOGLE",
+            providerSubject: claims.sub
+          }
+        },
+        create: {
           id: randomUUID(),
           userId: user.id,
           provider: "GOOGLE",
@@ -91,18 +57,20 @@ export class AuthService {
           ...(claims.email ? { email: claims.email } : {}),
           emailVerified: claims.emailVerified ?? false,
           profileRaw: (claims.profileRaw as object) ?? {},
-          updatedAt: new Date()
-        }
-      });
-      return user;
-    } catch (error) {
-      const concurrent = await this.prisma.identity.findUnique({
-        where: { provider_providerSubject: { provider: "GOOGLE", providerSubject: claims.sub } },
+          updatedAt: now
+        },
+        update: {
+          userId: user.id,
+          ...(claims.email ? { email: claims.email } : {}),
+          emailVerified: claims.emailVerified ?? false,
+          profileRaw: (claims.profileRaw as object) ?? {},
+          updatedAt: now
+        },
         include: { user: true }
       });
-      if (concurrent) return concurrent.user;
-      throw error;
-    }
+
+      return identity.user;
+    });
   }
 
   async createSession(user: { id: string; role: "CANDIDATE" | "ADMIN" | "INSTITUTION" | "EMPLOYER" }, metadata: { ipAddress?: string; userAgent?: string }) {
