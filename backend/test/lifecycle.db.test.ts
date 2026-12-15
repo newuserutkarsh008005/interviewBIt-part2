@@ -183,7 +183,10 @@ describe("interview lifecycle", () => {
     expect((await b.post(`/interviews/${made.id}/resume`)).status).toBe(409);
     expect((await b.get(`/interviews/${made.id}/report`)).body.data.summary.status).toBe("EXPIRED");
     const next = (await b.post("/interviews", { mode: "ADAPTIVE" })).body.data;
-    expect((await b.post(`/interviews/${next.id}/abandon`)).body.data.status).toBe("ABANDONED");
+    const abandoned = (await b.post(`/interviews/${next.id}/abandon`)).body.data;
+    expect(abandoned.status).toBe("ABANDONED");
+    expect(abandoned.questions.map((q: any) => q.status)).toEqual(["SKIPPED", "SKIPPED", "SKIPPED"]);
+    expect(abandoned.questions.every((q: any) => q.finishedAt !== null)).toBe(true);
     expect((await b.get(`/interviews/${next.id}/report`)).status).toBe(409);
   }, 30_000);
 });
