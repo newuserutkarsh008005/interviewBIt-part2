@@ -306,19 +306,28 @@ export class InterviewService {
       }
 
       // Guarded by the status read above, so a concurrent change makes this a no-op that rolls back.
+      // Lock the row and evaluate the deadline with PostgreSQL's wall clock.
+      // Unlike a Date captured in application code, clock_timestamp() is evaluated
+      // after any lock wait, so a request cannot pause/advance/complete after expiry.
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "Interview"
+        WHERE "id" = ${interviewId}::uuid
+          AND "userId" = ${userId}::uuid
+          AND "status" = ${interview.status}::"InterviewStatus"
+          AND "updatedAt" = ${interview.updatedAt}
+          AND (
+            "status" <> 'ACTIVE'::"InterviewStatus"
+            OR "expiresAt" IS NULL
+            OR "expiresAt" > clock_timestamp()
+          )
+        FOR UPDATE
+      `;
+      if (locked.length !== 1) throw transitionConflict;
+
       const moved = await tx.interview.updateMany({
-        // `updatedAt` makes ACTIVE -> ACTIVE transitions (notably `next`) compare-and-set too.
-        // ACTIVE transitions must also prove that the deadline is still in the future
-        // at the instant the database applies the state change.
-        where: {
-          id: interviewId,
-          userId,
-          status: interview.status,
-          updatedAt: interview.updatedAt,
-          ...(interview.status === "ACTIVE" && interview.expiresAt
-            ? { expiresAt: { gt: now } }
-            : {})
-        },
+        // Keep the optimistic version check as a second line of defence.
+        where: { id: interviewId, userId, status: interview.status, updatedAt: interview.updatedAt },
         data: {
           ...data,
           configuration,
