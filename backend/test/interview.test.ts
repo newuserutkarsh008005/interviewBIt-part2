@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../src/generated/prisma/client.js";
-import { expireIfOverdue } from "../src/modules/interviews/interview.service.js";
+import { expireIfOverdue, InterviewService } from "../src/modules/interviews/interview.service.js";
 
 describe("interview lifecycle policy", () => {
   it("requires 300 to 7200 seconds for created interviews", () => {
@@ -76,6 +76,52 @@ describe("interview lifecycle policy", () => {
         data: { status: "EXPIRED" }
       }));
       expect(result.status).toBe("EXPIRED");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+
+  it("rejects a pause when the deadline passes while the transition waits for its database lock", async () => {
+    vi.useFakeTimers();
+    const startedAt = new Date("2026-12-15T10:00:00.000Z");
+    vi.setSystemTime(startedAt);
+    try {
+      const interview = {
+        id: "interview-id",
+        userId: "user-1",
+        status: "ACTIVE",
+        expiresAt: new Date(startedAt.getTime() + 1_000),
+        updatedAt: startedAt,
+        durationSec: 1,
+        configuration: { segmentStartedAt: startedAt.toISOString() }
+      };
+      const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+      const findMany = vi.fn().mockResolvedValue([]);
+      const queryRaw = vi.fn(async () => {
+        // Model the database lock wait: PostgreSQL evaluates clock_timestamp()
+        // only after the request has waited past the interview deadline.
+        vi.advanceTimersByTime(1_001);
+        return [];
+      });
+      const prisma = {
+        interview: { findFirst: vi.fn().mockResolvedValue(interview) },
+        $transaction: vi.fn(async (callback: (tx: any) => Promise<unknown>) =>
+          callback({
+            $queryRaw: queryRaw,
+            interview: { updateMany },
+            interviewQuestion: { findMany, update: vi.fn() }
+          })
+        )
+      } as unknown as PrismaClient;
+      const service = new InterviewService(prisma);
+
+      await expect(service.pause("user-1", interview.id))
+        .rejects.toMatchObject({ code: "INTERVIEW_EXPIRED" });
+
+      expect(queryRaw).toHaveBeenCalledOnce();
+      expect(updateMany).toHaveBeenCalledOnce(); // expiry finalization, not the rejected pause
+      expect(findMany).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
     }
