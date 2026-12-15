@@ -10,7 +10,7 @@ tables) or `API_CATALOG.preamble.md` (this text), then run `npm run docs -w back
 - Paged lists take `page` and `limit` (max 100) and return `data: {items, page, limit, total}`.
   `GET /questions` keeps its original shape: `data: [...]` with a sibling `pagination`.
 - Signed-in requests use the `access_token` cookie or `Authorization: Bearer`. Every POST, PATCH and DELETE
-  except `/ai/*` also needs `x-csrf-token` matching the `csrf_token` cookie from `GET /auth/csrf`.
+  needs `x-csrf-token` matching the `csrf_token` cookie from `GET /auth/csrf`, including AI routes.
 - A record that belongs to someone else answers 404, the same as one that does not exist.
 - The older `GET /health` (outside `/api/v1`) still works.
 
@@ -31,10 +31,10 @@ curl -b jar -c jar -H "x-csrf-token: $TOKEN" -H "content-type: application/json"
 |---|---|---|
 | Authentication and users | Implemented | Google only; no password authentication. |
 | Question bank | Implemented | 20 questions are active (all linked list); 140 drafts stay unpublished. |
-| Practice | Implemented, **needs migration** | `20261216000000_add_practice_and_preferences`. Until applied: sessions, submissions and preferences answer 503 `FEATURE_UNAVAILABLE`; history-based figures use interview data only. |
+| Practice | Implemented; migration required | Apply `20261216000000_add_practice_and_preferences` before using sessions, submissions or preferences. Missing tables answer 503 `FEATURE_UNAVAILABLE`; history-based figures fall back to interview data. |
 | Interviews | Implemented | |
 | Adaptive | Implemented | Deterministic `selection-v2` and `rating-v1.0`. No trained model. |
-| Company preparation | **Partial: no data** | Built from a `companies` array on question records. No question has one, so lists are empty and company pages answer 404. A COMPANY interview without `companySlug` draws from the whole active bank. |
+| Company preparation | **Partial: no data** | Built from a `companies` array on question records. No question has one, so lists are empty and company pages answer 404. COMPANY interviews require `companySlug`; with no matching tags they answer 422. |
 | Stress | Implemented | `stress-v1.0`, timing counts only. Pauses made before this version are not recorded, so their time counts as used. |
 | Rating and mastery | Implemented | |
 | Analytics and reports | Implemented | Computed on request from stored rows. |
@@ -208,5 +208,5 @@ curl -b jar -c jar -H "x-csrf-token: $TOKEN" -H "content-type: application/json"
 
 | Method | Path (under `/api/v1`) | Sign-in | CSRF | Input | Success | Errors |
 |---|---|---|---|---|---|---|
-| POST | `/ai/explain` | yes | no | kind, context?, question? | 200: Explain an error or concept | 400 401 429 502 503 |
-| POST | `/ai/review` | yes | no | language, sourceCode, statement? | 200: Review code | 400 401 429 502 503 |
+| POST | `/ai/explain` | yes | yes | kind, context?, question? | 200: Explain an error or concept | 400 401 429 502 503 |
+| POST | `/ai/review` | yes | yes | language, sourceCode, statement? | 200: Review code | 400 401 429 502 503 |
