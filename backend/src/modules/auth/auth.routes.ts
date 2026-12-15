@@ -27,7 +27,7 @@ export function createAuthRouter(prisma: PrismaClient, env: Environment) {
     });
   }
 
-  router.get("/csrf", csrfTokenMiddleware(env.CSRF_SECRET || "development-csrf-secret-change-me"));
+  router.get("/csrf", csrfTokenMiddleware(env.CSRF_SECRET || "development-csrf-secret-change-me", env));
 
   router.get("/google", (req, res, next) => {
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
