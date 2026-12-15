@@ -255,6 +255,7 @@ export class InterviewService {
         if (pending) await tx.interviewQuestion.update({ where: { id: pending.id }, data: { status: "IN_PROGRESS", startedAt: now } });
       };
       const addTime = async () => {
+        // `spent` was captured before transition-specific configuration changes (e.g. pausedAt).
         if (current && spent) await tx.interviewQuestion.update({ where: { id: current.id }, data: { timeSpentSec: { increment: spent } } });
       };
 
