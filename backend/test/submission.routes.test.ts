@@ -46,6 +46,7 @@ function setup(overrides: { item?: any; interview?: any } = {}) {
     return row;
   });
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([{ id: current.id }]),
     interview: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     interviewQuestion: { updateMany: updateQuestionMany, findFirst: findCurrentQuestion },
     codeSubmission: { update: updateSubmission }
@@ -66,7 +67,7 @@ function setup(overrides: { item?: any; interview?: any } = {}) {
   const app = express().use(express.json()).use("/submissions", createSubmissionRouter(prisma as never, env));
   const send = (body: Record<string, unknown> = {}) => request(app).post("/submissions")
     .send({ interviewQuestionId: questionId, kind: "SUBMIT", language: "python", sourceCode: "def f(a):\n    return [a]", ...body });
-  return { send, prisma, rows };
+  return { send, prisma, rows, tx, current };
 }
 
 beforeEach(() => { vi.clearAllMocks(); run.mockImplementation(localProvider.run); });
@@ -96,6 +97,28 @@ describe("refusals before any code runs", () => {
   it("judges only Python and JavaScript", async () => {
     const { send } = setup();
     expect((await send({ language: "java" })).body.error.code).toBe("UNSUPPORTED_LANGUAGE");
+  });
+});
+
+describe("submission finalization deadline guard", () => {
+  it("does not finalize a submission when the deadline passes while waiting for the interview row lock", async () => {
+    const { send, prisma, rows, tx, current } = setup({ interview: { expiresAt: new Date(Date.now() + 60_000) } });
+    tx.$queryRaw.mockImplementation(async () => {
+      current.expiresAt = new Date(Date.now() - 1);
+      return [];
+    });
+    run.mockImplementation(async ({ sourceCode }: { sourceCode: string }) => {
+      const marker = sourceCode.match(/__IB_[a-f0-9]+__/)?.[0];
+      return { status: "success", output: `\\n${marker}[{"ok":true,"value":[1]}]\\n`, exit_code: 0, time: 0.001, memory: 100 };
+    });
+    const response = await send();
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("INTERVIEW_STATE_CHANGED");
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(tx.interview.updateMany).not.toHaveBeenCalled();
+    expect(prisma.interviewQuestion.updateMany).not.toHaveBeenCalled();
+    expect(rating).not.toHaveBeenCalled();
+    expect([...rows.values()][0]).toMatchObject({ status: "FAILED", verdict: "INTERNAL_ERROR" });
   });
 });
 
