@@ -205,6 +205,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
         return saved;
       }, { maxWait: 20_000, timeout: 20_000 });
     } catch (error) {
+      await markFailed();
       if (error !== stateChanged) throw error;
       completed = null;
     }
