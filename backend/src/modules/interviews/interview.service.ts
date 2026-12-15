@@ -73,21 +73,24 @@ export class InterviewService {
       update: { name: topicEntry.name },
       create: { id: randomUUID(), slug: topicEntry.slug, name: topicEntry.name }
     });
-    const subtopicExisting = await this.prisma.subtopic.findUnique({ where: { slug: subtopicEntry.slug } });
-    const subtopic = subtopicExisting
-      ? await this.prisma.subtopic.update({ where: { id: subtopicExisting.id }, data: { name: subtopicEntry.name, topicId: topic.id } })
-      : await this.prisma.subtopic.create({ data: { id: randomUUID(), topicId: topic.id, slug: subtopicEntry.slug, name: subtopicEntry.name } });
-    const patternExisting = await this.prisma.pattern.findUnique({ where: { slug: patternEntry.slug } });
-    const pattern = patternExisting
-      ? await this.prisma.pattern.update({ where: { id: patternExisting.id }, data: { name: patternEntry.name, topicId: topic.id } })
-      : await this.prisma.pattern.create({ data: { id: randomUUID(), topicId: topic.id, slug: patternEntry.slug, name: patternEntry.name } });
+    const subtopic = await this.prisma.subtopic.upsert({
+      where: { slug: subtopicEntry.slug },
+      update: { name: subtopicEntry.name, topicId: topic.id },
+      create: { id: randomUUID(), topicId: topic.id, slug: subtopicEntry.slug, name: subtopicEntry.name }
+    });
+    const pattern = await this.prisma.pattern.upsert({
+      where: { slug: patternEntry.slug },
+      update: { name: patternEntry.name, topicId: topic.id },
+      create: { id: randomUUID(), topicId: topic.id, slug: patternEntry.slug, name: patternEntry.name }
+    });
 
     const difficulty = String(record.difficulty || "MEDIUM").toUpperCase();
     const rarityValue = typeof record.rarity === "string" ? record.rarity.toUpperCase() : "COMMON";
     const rarity = rarityValue === "RARE" || rarityValue === "UNCOMMON" ? rarityValue : "COMMON";
-    return this.prisma.question.create({
-      data: {
-        id: randomUUID(), slug: record.slug, title: record.title, statement: record.statement,
+    try {
+      return await this.prisma.question.create({
+        data: {
+          id: randomUUID(), slug: record.slug, title: record.title, statement: record.statement,
         constraints: JSON.stringify(record.constraints ?? []), difficulty: difficulty as any,
         rating: record.rating ?? 1200, rarity: rarity as any, adaptiveWeight: record.adaptiveWeight ?? 1,
         status: "PUBLISHED", topicId: topic.id, subtopicId: subtopic.id, patternId: pattern.id,
@@ -106,9 +109,16 @@ export class InterviewService {
             category: String(record.testCases[index].category ?? "NORMAL").toUpperCase() as any,
             args: test.args ?? [], expected: test.expected
           }))
+          }
         }
-      }
-    });
+      });
+    } catch (error) {
+      // Two interview requests may materialize the same bank question at once.
+      if ((error as { code?: string }).code !== "P2002") throw error;
+      const raced = await this.prisma.question.findUnique({ where: { slug: record.slug } });
+      if (raced) return raced;
+      throw error;
+    }
   }
 
   async create(userId: string, mode: InterviewMode, durationSec: number, companySlug?: string) {
