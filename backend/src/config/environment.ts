@@ -78,6 +78,8 @@ export const environmentSchema = z.object({
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(900000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(100),
+  // Number of trusted reverse-proxy hops. Keep 0 for direct/local traffic.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   BEHAVIOR_ANALYTICS_ENABLED: z.enum(["true", "false"]).default("false"),
   BEHAVIOR_DATA_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
 
