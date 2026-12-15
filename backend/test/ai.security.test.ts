@@ -29,7 +29,7 @@ function makeApp(provider = env.AI_PROVIDER, apiKey = env.AI_API_KEY) {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
-  app.get("/csrf", (req, res) => csrfTokenMiddleware(env.CSRF_SECRET!)(req, res, () => {}));
+  app.get("/csrf", (req, res) => csrfTokenMiddleware(env.CSRF_SECRET!, env)(req, res, () => {}));
   app.use("/ai", createAiRouter(prisma, routeEnv));
   return app;
 }
