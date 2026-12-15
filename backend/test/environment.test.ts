@@ -26,4 +26,25 @@ describe("production environment security", () => {
     });
     expect(env.NODE_ENV).toBe("production");
   });
+  
+  it("rejects SameSite=None cookies without Secure", () => {
+    expect(() => loadEnvironment({
+      NODE_ENV: "production",
+      JWT_ACCESS_SECRET: "j".repeat(32),
+      CSRF_SECRET: "c".repeat(32),
+      COOKIE_SAMESITE: "none",
+      COOKIE_SECURE: "false"
+    })).toThrow("COOKIE_SECURE must be true when COOKIE_SAMESITE is none");
+  });
+
+  it("accepts SameSite=None cookies when Secure is enabled", () => {
+    const env = loadEnvironment({
+      NODE_ENV: "production",
+      JWT_ACCESS_SECRET: "j".repeat(32),
+      CSRF_SECRET: "c".repeat(32),
+      COOKIE_SAMESITE: "none",
+      COOKIE_SECURE: "true"
+    });
+    expect(env.COOKIE_SECURE).toBe("true");
+  });
 });
