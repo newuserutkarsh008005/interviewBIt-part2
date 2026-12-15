@@ -24,6 +24,9 @@ import { createSubmissionRouter } from "./modules/submissions/submission.routes.
 export function createApp(prisma: PrismaClient, env: Environment) {
   const app = express();
   app.disable("x-powered-by");
+  // Trust only the explicitly configured number of proxy hops so req.ip and rate limits
+  // use the client address behind a known reverse proxy without trusting arbitrary XFF.
+  if (env.TRUST_PROXY_HOPS > 0) app.set("trust proxy", env.TRUST_PROXY_HOPS);
   app.use(helmet());
   app.use(cors({
     origin: env.CORS_ORIGINS.split(",").map((value) => value.trim()),
