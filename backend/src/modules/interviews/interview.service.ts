@@ -28,9 +28,14 @@ export async function expireIfOverdue<T extends { id: string; status: string; ex
   const now = new Date();
   if (interview.status !== "ACTIVE" || !interview.expiresAt || interview.expiresAt > now) return interview;
   const deadline = interview.expiresAt;
-  await prisma.$transaction(async (tx) => {
-    const moved = await tx.interview.updateMany({ where: { id: interview.id, status: "ACTIVE" }, data: { status: "EXPIRED" } });
-    if (!moved.count) return;
+  const expired = await prisma.$transaction(async (tx) => {
+    // Include the deadline in the compare-and-set so a stale read cannot expire
+    // an interview that was paused/resumed and given a later deadline meanwhile.
+    const moved = await tx.interview.updateMany({
+      where: { id: interview.id, status: "ACTIVE", expiresAt: { lte: now } },
+      data: { status: "EXPIRED" }
+    });
+    if (!moved.count) return false;
     const questions = await tx.interviewQuestion.findMany({ where: { interviewId: interview.id } });
     const current = currentOf(questions);
     for (const item of questions.filter((question) => !question.finishedAt)) {
@@ -42,8 +47,15 @@ export async function expireIfOverdue<T extends { id: string; status: string; ex
         }
       });
     }
+    return true;
   }, TX);
-  return { ...interview, status: "EXPIRED" };
+  if (expired) return { ...interview, status: "EXPIRED" };
+  // A concurrent transition won; return its current lifecycle fields, not stale state.
+  const latest = await prisma.interview.findUnique({
+    where: { id: interview.id },
+    select: { status: true, expiresAt: true, configuration: true }
+  });
+  return latest ? { ...interview, ...latest } as T : interview;
 }
 
 export class InterviewService {
