@@ -187,7 +187,7 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
           if (!stillCurrent) throw stateChanged;
         }
 
-        return tx.codeSubmission.update({
+        const saved = await tx.codeSubmission.update({
           where: { id: pending.id },
           data: {
             status: graded ? "COMPLETED" : "FAILED", verdict,
@@ -199,6 +199,10 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
             providerStatus: "success", evaluatedAt: finalizedAt
           }
         });
+        // Keep the rating/history transaction inside the same lifecycle lock so a
+        // concurrent completion cannot publish a report before this rating is recorded.
+        if (kind === "SUBMIT" && graded) await ratingService.handleSubmissionCompleted(saved, tx);
+        return saved;
       }, { maxWait: 20_000, timeout: 20_000 });
     } catch (error) {
       if (error !== stateChanged) throw error;
@@ -209,15 +213,6 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       await markFailed();
       fail(res, 409, "INTERVIEW_STATE_CHANGED", "Interview is no longer active");
       return;
-    }
-
-    // A RUN is practice and an internal error is our fault: neither is an attempt.
-    if (kind === "SUBMIT" && graded) {
-      try {
-        await ratingService.handleSubmissionCompleted(completed);
-      } catch {
-        console.error("rating update failed for submission", completed.id);
-      }
     }
 
     res.json({
