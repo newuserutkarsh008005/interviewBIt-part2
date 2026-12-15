@@ -24,12 +24,13 @@ const prisma = {
 } as never;
 const token = signAccessToken(env, { sub: userId, role: "CANDIDATE", sid: sessionId });
 
-function makeApp() {
+function makeApp(provider = env.AI_PROVIDER, apiKey = env.AI_API_KEY) {
+  const routeEnv = { ...env, AI_PROVIDER: provider, AI_API_KEY: apiKey } as Environment;
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
   app.get("/csrf", (req, res) => csrfTokenMiddleware(env.CSRF_SECRET!)(req, res, () => {}));
-  app.use("/ai", createAiRouter(prisma, env));
+  app.use("/ai", createAiRouter(prisma, routeEnv));
   return app;
 }
 
@@ -52,4 +53,26 @@ describe("AI route security", () => {
     expect(response.status).toBe(503);
     expect(response.body.error.code).toBe("AI_DISABLED");
   });
+  it("does not silently use Gemini for an unimplemented provider", async () => {
+    const agent = request.agent(makeApp("openai-compatible", "configured-key"));
+    const csrf = await agent.get("/csrf");
+    const response = await agent.post("/ai/explain")
+      .set("authorization", `Bearer ${token}`)
+      .set("x-csrf-token", csrf.body.data.csrfToken)
+      .send({ kind: "concept" });
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe("AI_PROVIDER_UNSUPPORTED");
+  });
+
+  it("returns a configuration error when Gemini has no API key", async () => {
+    const agent = request.agent(makeApp("gemini", ""));
+    const csrf = await agent.get("/csrf");
+    const response = await agent.post("/ai/explain")
+      .set("authorization", `Bearer ${token}`)
+      .set("x-csrf-token", csrf.body.data.csrfToken)
+      .send({ kind: "concept" });
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe("AI_NOT_CONFIGURED");
+  });
+
 });
