@@ -21,7 +21,6 @@ describe("interview lifecycle policy", () => {
     expect(close.map((q) => q.slug)).toEqual(["a", "b", "c"]);
   });
 
-
   it("does not expire an interview using a stale deadline after a concurrent resume", async () => {
     const staleDeadline = new Date(Date.now() - 1_000);
     const resumedDeadline = new Date(Date.now() + 60_000);
@@ -50,6 +49,36 @@ describe("interview lifecycle policy", () => {
     }));
     expect(result.status).toBe("ACTIVE");
     expect(result.expiresAt).toEqual(resumedDeadline);
+  });
+
+  it("expires an interview when the current time reaches its exact deadline", async () => {
+    const deadline = new Date("2026-12-15T00:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(deadline);
+    try {
+      const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+      const findMany = vi.fn().mockResolvedValue([]);
+      const prisma = {
+        $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
+          callback({ interview: { updateMany }, interviewQuestion: { findMany, update: vi.fn() } })
+        )
+      } as unknown as PrismaClient;
+
+      const result = await expireIfOverdue(prisma, {
+        id: "interview-id",
+        status: "ACTIVE",
+        expiresAt: deadline,
+        configuration: {}
+      });
+
+      expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: "interview-id", status: "ACTIVE", expiresAt: { lte: deadline } },
+        data: { status: "EXPIRED" }
+      }));
+      expect(result.status).toBe("EXPIRED");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not allow starting a completed interview", () => {
