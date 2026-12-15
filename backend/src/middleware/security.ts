@@ -15,11 +15,11 @@ function signCsrf(secret: string, nonce: string): string {
   return `${nonce}.${createHmac("sha256", secret).update(nonce).digest("base64url")}`;
 }
 
-export function csrfTokenMiddleware(secret: string): RequestHandler {
-  return (req, res) => {
+export function csrfTokenMiddleware(secret: string, env: { COOKIE_DOMAIN?: string; COOKIE_SECURE: "true" | "false"; COOKIE_SAMESITE: "lax" | "strict" | "none" }): RequestHandler {
+  return (_req, res) => {
     const nonce = randomBytes(32).toString("base64url");
     res.cookie("csrf_token", signCsrf(secret, nonce), {
-      ...secureCookieOptions({ COOKIE_SECURE: process.env.COOKIE_SECURE === "true" ? "true" : "false", COOKIE_SAMESITE: (process.env.COOKIE_SAMESITE as "lax" | "strict" | "none") || "lax" }),
+      ...secureCookieOptions(env),
       httpOnly: false
     });
     res.json({ data: { csrfToken: signCsrf(secret, nonce) } });
