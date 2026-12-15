@@ -265,7 +265,9 @@ export class InterviewService {
     };
     const invalid = () => new InterviewError("INVALID_INTERVIEW_TRANSITION", `Cannot ${action} an interview that is ${interview.status.toLowerCase()}`);
     if (!allowed[action].includes(interview.status)) throw invalid();
-    await this.prisma.$transaction(async (tx) => {
+    const transitionConflict = new Error("INTERVIEW_TRANSITION_CONFLICT");
+    try {
+      await this.prisma.$transaction(async (tx) => {
       const questions = await tx.interviewQuestion.findMany({ where: { interviewId }, orderBy: { position: "asc" } });
       const current = currentOf(questions);
       const pending = questions.find((item) => item.status === "PENDING" && !item.finishedAt);
@@ -306,14 +308,24 @@ export class InterviewService {
       // Guarded by the status read above, so a concurrent change makes this a no-op that rolls back.
       const moved = await tx.interview.updateMany({
         // `updatedAt` makes ACTIVE -> ACTIVE transitions (notably `next`) compare-and-set too.
-        where: { id: interviewId, userId, status: interview.status, updatedAt: interview.updatedAt },
+        // ACTIVE transitions must also prove that the deadline is still in the future
+        // at the instant the database applies the state change.
+        where: {
+          id: interviewId,
+          userId,
+          status: interview.status,
+          updatedAt: interview.updatedAt,
+          ...(interview.status === "ACTIVE" && interview.expiresAt
+            ? { expiresAt: { gt: now } }
+            : {})
+        },
         data: {
           ...data,
           configuration,
           updatedAt: new Date(Math.max(now.getTime(), interview.updatedAt.getTime() + 1))
         }
       });
-      if (moved.count !== 1) throw invalid();
+      if (moved.count !== 1) throw transitionConflict;
 
       if (action === "pause" || action === "abandon") await addTime();
       if (action === "abandon") {
@@ -336,7 +348,18 @@ export class InterviewService {
           await tx.interviewQuestion.update({ where: { id: item.id }, data: { status: outcomeOf(item), finishedAt: now } });
         }
       }
-    }, TX);
+      }, TX);
+    } catch (error) {
+      if (error !== transitionConflict) throw error;
+      // Re-read after a failed compare-and-set. If the deadline elapsed while this
+      // request was waiting, materialize EXPIRED rather than returning a stale
+      // transition error or allowing the requested action to proceed.
+      const latest = await this.load(userId, interviewId);
+      if (latest?.status === "EXPIRED") {
+        throw new InterviewError("INTERVIEW_EXPIRED", "The interview timer has expired");
+      }
+      throw invalid();
+    }
     return this.get(userId, interviewId);
   }
 
