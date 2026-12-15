@@ -17,7 +17,14 @@ export function createInterviewRouter(prisma: PrismaClient, env: Environment) {
     const schema = z.object({
       mode: z.enum(["ADAPTIVE", "COMPANY", "STRESS"]),
       durationSec: z.coerce.number().int().min(300).max(7200).optional(),
-      companySlug: z.string().min(1).max(100).optional()
+      companySlug: z.string().trim().min(1).max(100).optional()
+    }).superRefine((value, context) => {
+      if (value.mode === "COMPANY" && !value.companySlug) {
+        context.addIssue({ code: "custom", path: ["companySlug"], message: "companySlug is required for COMPANY interviews" });
+      }
+      if (value.mode !== "COMPANY" && value.companySlug) {
+        context.addIssue({ code: "custom", path: ["companySlug"], message: "companySlug is only valid for COMPANY interviews" });
+      }
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
