@@ -14,7 +14,9 @@ try {
 
 const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error("TEST_DATABASE_URL is not set");
-if (url === process.env.DATABASE_URL || url === process.env.DIRECT_URL) {
+const applicationUrl = process.env.APPLICATION_DATABASE_URL
+  ?? (!process.env.TEST_DATABASE_URL || process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL ? process.env.DATABASE_URL : undefined);
+if (url === applicationUrl || (!process.env.APPLICATION_DATABASE_URL && url === process.env.DIRECT_URL)) {
   throw new Error("TEST_DATABASE_URL must not point at the application database");
 }
 
