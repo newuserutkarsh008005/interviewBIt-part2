@@ -109,7 +109,7 @@ describe("submission finalization deadline guard", () => {
     });
     run.mockImplementation(async ({ sourceCode }: { sourceCode: string }) => {
       const marker = sourceCode.match(/__IB_[a-f0-9]+__/)?.[0];
-      return { status: "success", output: `\\n${marker}[{"ok":true,"value":[1]}]\\n`, exit_code: 0, time: 0.001, memory: 100 };
+      return { status: "success", output: `\n${marker}[{"ok":true,"value":[1]}]\n`, exit_code: 0, time: 0.001, memory: 100 };
     });
     const response = await send();
     expect(response.status).toBe(409);
