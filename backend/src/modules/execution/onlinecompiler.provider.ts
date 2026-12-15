@@ -107,7 +107,8 @@ export class OnlineCompilerProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
     try {
-      const response = await fetch(`${this.config.baseUrl.replace(/\\/$/, "")}${path}`, {
+      const baseUrl = this.config.baseUrl.endsWith("/") ? this.config.baseUrl.slice(0, -1) : this.config.baseUrl;
+      const response = await fetch(`${baseUrl}${path}`, {
         signal: controller.signal
       });
       if (!response.ok) {
