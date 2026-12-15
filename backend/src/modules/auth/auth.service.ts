@@ -112,6 +112,20 @@ export class AuthService {
     const newRaw = randomSecret();
     const expiresAt = new Date(Date.now() + this.env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
 
+    if (this.env.REFRESH_TOKEN_ROTATION_ENABLED === "false") {
+      // Explicit opt-out: retain the existing opaque refresh token and extend
+      // its session only if it is still active at the database write boundary.
+      const renewed = await this.prisma.refreshSession.updateMany({
+        where: { id: current.id, revokedAt: null, expiresAt: { gt: new Date() } },
+        data: { expiresAt, ipAddress: metadata.ipAddress, userAgent: metadata.userAgent }
+      });
+      if (renewed.count !== 1) throw new Error("REFRESH_TOKEN_REUSE_DETECTED");
+      const session = await this.prisma.refreshSession.findUnique({ where: { id: current.id } });
+      if (!session) throw new Error("INVALID_REFRESH_TOKEN");
+      const accessToken = signAccessToken(this.env, { sub: user.id, role: user.role, sid: session.id });
+      return { accessToken, refreshToken: rawRefreshToken, session };
+    }
+
     let rotated;
     try {
       rotated = await this.prisma.$transaction(async (tx) => {
