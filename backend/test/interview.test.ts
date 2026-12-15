@@ -121,7 +121,7 @@ describe("interview lifecycle policy", () => {
 
       expect(queryRaw).toHaveBeenCalledOnce();
       expect(updateMany).toHaveBeenCalledOnce(); // expiry finalization, not the rejected pause
-      expect(findMany).toHaveBeenCalledOnce();
+      expect(findMany).toHaveBeenCalledTimes(2); // initial expiry check and post-conflict expiry materialization
     } finally {
       vi.useRealTimers();
     }
