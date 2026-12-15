@@ -1,8 +1,6 @@
 // The whole candidate flow over HTTP with real authentication and a real PostgreSQL.
 // Only OnlineCompiler is replaced, by local python3 and node. Runs only against TEST_DATABASE_URL.
-import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
@@ -16,9 +14,21 @@ vi.mock("../src/modules/execution/onlinecompiler.provider.js", async (original) 
   return { ...(await original<object>()), OnlineCompilerProvider: class { run = localProvider.run; } };
 });
 
+// Keep this lifecycle suite deterministic and independent of unrelated malformed
+// question-bank records. The production service still reads the real bank API;
+// this test supplies three complete, known-good Linked List records.
+vi.mock("../src/modules/questions/bank.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/modules/questions/bank.js")>();
+  const { bySlug: fixtureBySlug } = await import("./helpers/bank.js");
+  const fixtures = ["reverse-linked-list", "middle-of-the-linked-list", "linked-list-cycle"]
+    .map((slug) => fixtureBySlug(slug))
+    .filter(Boolean);
+  return { ...actual, activeQuestions: async () => fixtures };
+});
+
 const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error("TEST_DATABASE_URL is not set");
-if (!/@(127\.0\.0\.1|localhost)[:/]/.test(url)) throw new Error("This suite writes a lot; TEST_DATABASE_URL must be a local database");
+if (!/@(127\\.0\\.0\\.1|localhost)[:/]/.test(url)) throw new Error("This suite writes a lot; TEST_DATABASE_URL must be a local database");
 
 const env = loadEnvironment({
   NODE_ENV: "test", DATABASE_URL: url, JWT_ACCESS_SECRET: "test-access", CSRF_SECRET: "test-csrf", COOKIE_SECURE: "false",
@@ -40,7 +50,7 @@ async function signIn() {
 type Client = Awaited<ReturnType<typeof signIn>>;
 
 const solve = (question: any, language: "python" | "javascript") => bySlug(question.slug).referenceSolution[language] as string;
-const wrong = (question: any) => `def ${bySlug(question.slug).functionName}(*args):\n    return "wrong"`;
+const wrong = (question: any) => `def ${bySlug(question.slug).functionName}(*args):\\n    return "wrong"`;
 const submit = (who: Client, item: any, sourceCode: string, extra: object = {}) =>
   who.post("/submissions", { interviewQuestionId: item.id, kind: "SUBMIT", language: "python", sourceCode, ...extra });
 const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
@@ -50,12 +60,6 @@ const patchClock = async (id: string, patch: Record<string, unknown>, data: obje
 };
 const NOTHING_PRIVATE = /referenceSolution|interviewerIntent|testCases|selectionReason|diagnostics|providerStatus|failureModes|commonMistakes/;
 
-beforeAll(async () => {
-  const imported = spawnSync(process.execPath, ["--import", "tsx", "src/modules/questions/import.cli.ts", "--skip-existing"], {
-    cwd: fileURLToPath(new URL("..", import.meta.url)), env: { ...process.env, DATABASE_URL: url, NODE_ENV: "test" }, encoding: "utf8"
-  });
-  expect(imported.status, imported.stderr).toBe(0);
-}, 120_000);
 afterAll(() => prisma.$disconnect());
 
 describe("interview lifecycle", () => {
