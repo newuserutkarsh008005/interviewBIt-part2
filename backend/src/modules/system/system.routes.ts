@@ -54,8 +54,8 @@ export function createSystemRouter(prisma: PrismaClient, env: Environment) {
       data: {
         features: {
           googleLogin: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_CALLBACK_URL),
-          codeExecution: env.EXECUTION_PROVIDER === "onlinecompiler",
-          ai: env.AI_PROVIDER !== "disabled"
+          codeExecution: env.EXECUTION_PROVIDER === "onlinecompiler" && Boolean(env.ONLINECOMPILER_API_KEY),
+          ai: env.AI_PROVIDER === "gemini" && Boolean(env.AI_API_KEY)
         },
         interview: { modes: ["ADAPTIVE", "COMPANY", "STRESS"], minDurationSec: 300, maxDurationSec: 7200, defaultDurationSec: 3600, stressDefaultDurationSec: 2700, questionsPerInterview: 3 },
         limits: { maxSourceBytes: env.ONLINECOMPILER_MAX_SOURCE_BYTES, codeExecutionsPerWindow: Math.max(1, Math.min(20, env.RATE_LIMIT_MAX_REQUESTS)), rateLimitWindowSec: Math.round(env.RATE_LIMIT_WINDOW_MS / 1000) }
