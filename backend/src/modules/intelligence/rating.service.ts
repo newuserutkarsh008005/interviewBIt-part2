@@ -80,9 +80,9 @@ export class RatingAndMasteryService {
     });
     if (!interviewQuestion) return { ratingUpdated: false };
 
-    const acceptedVerdicts = ["ACCEPTED"] as const;
     const verdict = String(submission.verdict || "INTERNAL_ERROR") as EvaluationInput["verdict"];
-    if (submission.kind === "RUN" || verdict === "INTERNAL_ERROR") return { ratingUpdated: false };
+    const finalized = ["SOLVED", "FAILED", "SKIPPED"].includes(interviewQuestion.status);
+    if (submission.kind === "RUN" || verdict === "INTERNAL_ERROR" || !finalized) return { ratingUpdated: false };
     return this.evaluate({
       userId: submission.userId,
       interviewQuestionId: interviewQuestion.id,
