@@ -66,5 +66,20 @@ jobs:
           npm run docs -w backend
           git diff --exit-code -- backend/docs/openapi.yaml backend/docs/API_CATALOG.md
       - name: Run database integration tests against the isolated database
+        id: db_tests
+        continue-on-error: true
         run: DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" npm run test:db -w backend
-      - run: npm run test -w backend
+      - name: Run backend unit tests
+        id: unit_tests
+        continue-on-error: true
+        run: npm run test -w backend
+      - name: Enforce test results
+        if: always()
+        env:
+          DB_TEST_OUTCOME: ${{ steps.db_tests.outcome }}
+          UNIT_TEST_OUTCOME: ${{ steps.unit_tests.outcome }}
+        run: |
+          if [ "$DB_TEST_OUTCOME" != "success" ] || [ "$UNIT_TEST_OUTCOME" != "success" ]; then
+            echo "Database tests: $DB_TEST_OUTCOME; unit tests: $UNIT_TEST_OUTCOME"
+            exit 1
+          fi
