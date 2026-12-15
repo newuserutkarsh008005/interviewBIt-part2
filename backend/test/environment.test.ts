@@ -47,4 +47,13 @@ describe("production environment security", () => {
     });
     expect(env.COOKIE_SECURE).toBe("true");
   });
+  it("requires secure cookies in production even with SameSite=Lax", () => {
+    expect(() => loadEnvironment({
+      NODE_ENV: "production",
+      JWT_ACCESS_SECRET: "j".repeat(32),
+      CSRF_SECRET: "c".repeat(32),
+      COOKIE_SAMESITE: "lax",
+      COOKIE_SECURE: "false"
+    })).toThrow("COOKIE_SECURE must be true in production");
+  });
 });
