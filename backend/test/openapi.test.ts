@@ -74,6 +74,17 @@ describe("public system endpoints", () => {
     expect(response.text).not.toMatch(/SECRET|KEY|postgres/);
   });
 
+  it("does not advertise unsupported or unconfigured providers as usable features", async () => {
+    const configured = loadEnvironment({
+      NODE_ENV: "test", CSRF_SECRET: "c", JWT_ACCESS_SECRET: "j",
+      EXECUTION_PROVIDER: "onlinecompiler", ONLINECOMPILER_API_KEY: "",
+      AI_PROVIDER: "openai-compatible", AI_API_KEY: "configured-but-not-implemented"
+    });
+    const app = express().use("/api/v1", createSystemRouter(prisma, configured));
+    const response = await request(app).get("/api/v1/config");
+    expect(response.body.data.features).toMatchObject({ codeExecution: false, ai: false });
+  });
+
   it("limits code execution and sign-in separately, but not reads", async () => {
     const limited = createApp(prisma, env);
     const run = () => request(limited).post("/api/v1/execution/run").send({});
