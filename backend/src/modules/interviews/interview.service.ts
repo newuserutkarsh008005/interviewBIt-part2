@@ -295,8 +295,13 @@ export class InterviewService {
 
       // Guarded by the status read above, so a concurrent change makes this a no-op that rolls back.
       const moved = await tx.interview.updateMany({
-        where: { id: interviewId, userId, status: interview.status },
-        data: { ...data, configuration }
+        // `updatedAt` makes ACTIVE -> ACTIVE transitions (notably `next`) compare-and-set too.
+        where: { id: interviewId, userId, status: interview.status, updatedAt: interview.updatedAt },
+        data: {
+          ...data,
+          configuration,
+          updatedAt: new Date(Math.max(now.getTime(), interview.updatedAt.getTime() + 1))
+        }
       });
       if (moved.count !== 1) throw invalid();
 
