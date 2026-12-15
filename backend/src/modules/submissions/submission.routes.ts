@@ -139,29 +139,80 @@ export function createSubmissionRouter(prisma: PrismaClient, env: Environment) {
       ? result.tests.map((test) => `Test ${test.position}: ${test.verdict}${"actual" in test ? ` -> ${JSON.stringify(test.actual)}` : ""}${test.error ? ` (${test.error})` : ""}`).join("\n")
       : null;
 
-    const completed = await prisma.codeSubmission.update({
-      where: { id: pending.id },
-      data: {
-        status: graded ? "COMPLETED" : "FAILED", verdict,
-        passedTests: result.passed, totalTests: result.total,
-        stdout: output, stderr: run ? result.stderr || null : null,
-        compileOutput: run && verdict === "COMPILATION_ERROR" ? result.stderr : null,
-        runtimeMs: result.runtimeMs, memoryKb: result.memoryKb, executionTime: result.runtimeMs, memoryUsed: result.memoryKb,
-        diagnostics: { results: result.tests.map(({ position, hidden, verdict: outcome }) => ({ position, hidden, verdict: outcome })) },
-        providerStatus: "success", evaluatedAt: new Date()
-      }
-    });
+    // Finalize under a compare-and-set on the interview row. Lifecycle transitions use
+    // the same updatedAt token, so completion/abandonment cannot close a question between
+    // this state check and the submission/question writes.
+    const stateChanged = new Error("INTERVIEW_STATE_CHANGED");
+    let completed;
+    try {
+      completed = await prisma.$transaction(async (tx) => {
+        const finalizedAt = new Date();
+        const guarded = await tx.interview.updateMany({
+          where: {
+            id: interview.id,
+            status: "ACTIVE",
+            updatedAt: fresh.updatedAt,
+            ...(fresh.expiresAt ? { expiresAt: { gt: finalizedAt } } : {})
+          },
+          data: { updatedAt: new Date(Math.max(finalizedAt.getTime(), fresh.updatedAt.getTime() + 1)) }
+        });
+        if (guarded.count !== 1) return null;
+
+        if (kind === "SUBMIT" && graded) {
+          const questionMoved = await tx.interviewQuestion.updateMany({
+            where: {
+              id: interviewQuestion.id,
+              interviewId: interview.id,
+              finishedAt: null,
+              status: { in: ["IN_PROGRESS", "SOLVED"] }
+            },
+            data: {
+              attempts: { increment: 1 },
+              status: verdict === "ACCEPTED" || interviewQuestion.status === "SOLVED" ? "SOLVED" : "IN_PROGRESS",
+              submittedAt: finalizedAt,
+              finalVerdict: interviewQuestion.status === "SOLVED" ? "ACCEPTED" : verdict
+            }
+          });
+          if (questionMoved.count !== 1) throw stateChanged;
+        } else {
+          const stillCurrent = await tx.interviewQuestion.findFirst({
+            where: {
+              id: interviewQuestion.id,
+              interviewId: interview.id,
+              finishedAt: null,
+              status: { in: ["IN_PROGRESS", "SOLVED"] }
+            },
+            select: { id: true }
+          });
+          if (!stillCurrent) throw stateChanged;
+        }
+
+        return tx.codeSubmission.update({
+          where: { id: pending.id },
+          data: {
+            status: graded ? "COMPLETED" : "FAILED", verdict,
+            passedTests: result.passed, totalTests: result.total,
+            stdout: output, stderr: run ? result.stderr || null : null,
+            compileOutput: run && verdict === "COMPILATION_ERROR" ? result.stderr : null,
+            runtimeMs: result.runtimeMs, memoryKb: result.memoryKb, executionTime: result.runtimeMs, memoryUsed: result.memoryKb,
+            diagnostics: { results: result.tests.map(({ position, hidden, verdict: outcome }) => ({ position, hidden, verdict: outcome })) },
+            providerStatus: "success", evaluatedAt: finalizedAt
+          }
+        });
+      }, { maxWait: 20_000, timeout: 20_000 });
+    } catch (error) {
+      if (error !== stateChanged) throw error;
+      completed = null;
+    }
+
+    if (!completed) {
+      await markFailed();
+      fail(res, 409, "INTERVIEW_STATE_CHANGED", "Interview is no longer active");
+      return;
+    }
 
     // A RUN is practice and an internal error is our fault: neither is an attempt.
     if (kind === "SUBMIT" && graded) {
-      await prisma.interviewQuestion.update({
-        where: { id: interviewQuestion.id },
-        data: {
-          attempts: { increment: 1 },
-          status: verdict === "ACCEPTED" || interviewQuestion.status === "SOLVED" ? "SOLVED" : "IN_PROGRESS",
-          submittedAt: new Date(), finalVerdict: interviewQuestion.status === "SOLVED" ? "ACCEPTED" : verdict
-        }
-      });
       try {
         await ratingService.handleSubmissionCompleted(completed);
       } catch {
