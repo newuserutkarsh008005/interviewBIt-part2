@@ -20,7 +20,7 @@ vi.mock("../src/modules/intelligence/rating.service.js", () => ({ RatingAndMaste
 
 const env = { EXECUTION_PROVIDER: "onlinecompiler", ONLINECOMPILER_MAX_SOURCE_BYTES: 2000, ONLINECOMPILER_MAX_TEST_CASES: 100 } as never;
 const questionId = randomUUID();
-const interview = () => ({ id: randomUUID(), userId: "user-1", status: "ACTIVE", expiresAt: new Date(Date.now() + 3_600_000), configuration: {} });
+const interview = () => ({ id: randomUUID(), userId: "user-1", status: "ACTIVE", expiresAt: new Date(Date.now() + 3_600_000), updatedAt: new Date(), configuration: {} });
 const testCases = [
   { position: 1, args: [1], expected: [1], isHidden: false },
   { position: 2, args: [8675309], expected: [8675309], isHidden: true }
@@ -31,8 +31,28 @@ function setup(overrides: { item?: any; interview?: any } = {}) {
   const item = { id: questionId, status: "IN_PROGRESS", finishedAt: null, interview: current,
     question: { slug: "fixture", functionName: "f", signature: { returns: "integer[]" }, testCases }, ...overrides.item };
   const rows = new Map<string, any>();
+  const updateQuestionMany = vi.fn(async ({ where, data }: any) => {
+    if (item.finishedAt || !["IN_PROGRESS", "SOLVED"].includes(item.status)) return { count: 0 };
+    item.attempts = (item.attempts ?? 0) + (data.attempts?.increment ?? 0);
+    Object.assign(item, { status: data.status, submittedAt: data.submittedAt, finalVerdict: data.finalVerdict });
+    return { count: 1 };
+  });
+  const findCurrentQuestion = vi.fn(async () =>
+    !item.finishedAt && ["IN_PROGRESS", "SOLVED"].includes(item.status) ? { id: item.id } : null
+  );
+  const updateSubmission = vi.fn(async ({ where, data }: any) => {
+    const row = { ...rows.get(where.id), ...data };
+    rows.set(where.id, row);
+    return row;
+  });
+  const tx = {
+    interview: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    interviewQuestion: { updateMany: updateQuestionMany, findFirst: findCurrentQuestion },
+    codeSubmission: { update: updateSubmission }
+  };
   const prisma = {
-    interviewQuestion: { findUnique: vi.fn().mockResolvedValue(item), update: vi.fn() },
+    $transaction: vi.fn(async (callback: (client: any) => Promise<unknown>) => callback(tx)),
+    interviewQuestion: { findUnique: vi.fn().mockResolvedValue(item), update: vi.fn(), updateMany: updateQuestionMany },
     interview: { findUnique: vi.fn().mockResolvedValue(current) },
     codeSubmission: {
       findFirst: vi.fn(async ({ where }: any) => [...rows.values()].find((row) => row.idempotencyKey === where.idempotencyKey) ?? null),
@@ -40,7 +60,7 @@ function setup(overrides: { item?: any; interview?: any } = {}) {
         if ([...rows.values()].some((row) => row.idempotencyKey === data.idempotencyKey)) throw Object.assign(new Error("unique"), { code: "P2002" });
         rows.set(data.id, data); return data;
       }),
-      update: vi.fn(async ({ where, data }: any) => { const row = { ...rows.get(where.id), ...data }; rows.set(where.id, row); return row; })
+      update: updateSubmission
     }
   };
   const app = express().use(express.json()).use("/submissions", createSubmissionRouter(prisma as never, env));
@@ -85,7 +105,7 @@ describe.skipIf(!hasRuntimes)("RUN and SUBMIT", () => {
     const { body } = await send({ kind: "RUN" });
     expect(body.data).toMatchObject({ verdict: "ACCEPTED", totalTests: 1, tests: [{ position: 1, verdict: "Accepted", actual: [1] }] });
     expect(run.mock.calls[0]![0].stdin).toBe("[[1]]");
-    expect(prisma.interviewQuestion.update).not.toHaveBeenCalled();
+    expect(prisma.interviewQuestion.updateMany).not.toHaveBeenCalled();
     expect(rating).not.toHaveBeenCalled();
   });
 
@@ -96,7 +116,7 @@ describe.skipIf(!hasRuntimes)("RUN and SUBMIT", () => {
     expect(body.data.tests).toEqual([{ position: 1, verdict: "Accepted" }]);
     expect(JSON.stringify(body)).not.toContain("8675309");
     expect(body.data).not.toHaveProperty("diagnostics");
-    expect(prisma.interviewQuestion.update).toHaveBeenCalledOnce();
+    expect(prisma.interviewQuestion.updateMany).toHaveBeenCalledOnce();
     expect(rating).toHaveBeenCalledOnce();
   });
 
