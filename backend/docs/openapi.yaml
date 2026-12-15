@@ -8755,6 +8755,14 @@
           "accessCookie": []
         -
           "bearer": []
+      "parameters":
+        -
+          "name": "x-csrf-token"
+          "in": "header"
+          "required": true
+          "schema":
+            "type": "string"
+            "example": "nonce.signature"
       "requestBody":
         "required": true
         "content":
@@ -8838,6 +8846,16 @@
                 "error":
                   "code": "UNAUTHENTICATED"
                   "message": "Not signed in"
+        "403":
+          "description": "Forbidden or bad CSRF token"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+              "example":
+                "error":
+                  "code": "ERROR_CODE"
+                  "message": "Forbidden or bad CSRF token"
         "429":
           "description": "Rate limit reached"
           "content":
@@ -8879,6 +8897,14 @@
           "accessCookie": []
         -
           "bearer": []
+      "parameters":
+        -
+          "name": "x-csrf-token"
+          "in": "header"
+          "required": true
+          "schema":
+            "type": "string"
+            "example": "nonce.signature"
       "requestBody":
         "required": true
         "content":
@@ -8957,6 +8983,16 @@
                 "error":
                   "code": "UNAUTHENTICATED"
                   "message": "Not signed in"
+        "403":
+          "description": "Forbidden or bad CSRF token"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+              "example":
+                "error":
+                  "code": "ERROR_CODE"
+                  "message": "Forbidden or bad CSRF token"
         "429":
           "description": "Rate limit reached"
           "content":
