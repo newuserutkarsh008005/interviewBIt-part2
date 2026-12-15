@@ -25,7 +25,7 @@ function makeApp() {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
-  app.get("/csrf", (req, res) => csrfTokenMiddleware(env.CSRF_SECRET!)(req, res, () => {}));
+  app.get("/csrf", (req, res) => csrfTokenMiddleware(env.CSRF_SECRET!, env)(req, res, () => {}));
   app.use("/interviews", createInterviewRouter(prisma, env));
   return app;
 }
