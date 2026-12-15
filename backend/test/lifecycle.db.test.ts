@@ -110,14 +110,18 @@ describe("interview lifecycle", () => {
 
   it("grades official submissions and rates a question once", async () => {
     const item = interview.questions[0];
+    const wrongFirst = await submit(a, item, wrong(item.question));
+    expect(wrongFirst.body.data.verdict).toBe("WRONG_ANSWER");
+    expect(await prisma.userRatingHistory.count({ where: { userId: a.user.id } })).toBe(0);
     const first = await submit(a, item, solve(item.question, "python"), { idempotencyKey: "one" });
     expect(first.body.data).toMatchObject({ verdict: "ACCEPTED", passedTests: 8, totalTests: 8 });
     expect((await submit(a, item, solve(item.question, "python"), { idempotencyKey: "one" })).body.data.id).toBe(first.body.data.id);
     await submit(a, item, solve(item.question, "javascript"), { language: "javascript" });
     await load();
-    expect(interview.questions[0]).toMatchObject({ status: "SOLVED", attempts: 2 });
+    expect(interview.questions[0]).toMatchObject({ status: "SOLVED", attempts: 3 });
     const history = await prisma.userRatingHistory.findMany({ where: { userId: a.user.id } });
     expect(history).toHaveLength(1);
+    expect(history[0]!.reasons).toMatchObject({ attemptPenalty: 0.08 });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).rating).toBe(history[0]!.ratingAfter);
   }, 30_000);
 
