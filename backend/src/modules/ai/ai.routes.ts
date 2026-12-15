@@ -23,6 +23,10 @@ export function createAiRouter(prisma: PrismaClient, env: Environment) {
       res.status(503).json({ error: { code: "AI_DISABLED", message: "AI assistance is disabled" } });
       return false;
     }
+    if (env.AI_PROVIDER === "gemini" && !env.AI_API_KEY?.trim()) {
+      res.status(503).json({ error: { code: "AI_NOT_CONFIGURED", message: "AI provider credentials are not configured" } });
+      return false;
+    }
     if (!provider) {
       res.status(503).json({ error: { code: "AI_PROVIDER_UNSUPPORTED", message: "The configured AI provider is not implemented" } });
       return false;
