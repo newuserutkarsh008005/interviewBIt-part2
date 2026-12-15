@@ -194,8 +194,8 @@ export const operations: Operation[] = [
   mine("/companies/{slug}/readiness", "Company preparation", "Readiness, overall and by topic", obj({ slug: str("acme"), definition: str(), total: int(10), attempted: int(4), solved: int(3), score: int(30), topics: arr(obj({ topic: str(), total: int(), attempted: int(), solved: int(), score: int() })) }), { errors: [404] }),
   mine("/companies/{slug}/history", "Company preparation", "Past company interviews", arr(obj({ interviewId: uuid(), status: one(...STATUS), createdAt: time(), questions: int(3), solved: int(1) }))),
 
-  write("post", "/ai/explain", "AI assistance", "Explain an error or concept", obj({ kind: str("hint"), explanation: str(), deterministicVerdict: bool(false) }), { csrf: false, body: obj({ kind: one("compiler", "runtime", "wrong-answer", "complexity", "concept", "hint"), "context?": str(), "question?": str() }), errors: [400, 429, 502, 503] }),
-  write("post", "/ai/review", "AI assistance", "Review code", obj({ review: str(), verdictSource: str("deterministic-execution-only") }), { csrf: false, body: obj({ ...source, "statement?": str() }), errors: [400, 429, 502, 503] })
+  write("post", "/ai/explain", "AI assistance", "Explain an error or concept", obj({ kind: str("hint"), explanation: str(), deterministicVerdict: bool(false) }), { csrf: true, body: obj({ kind: one("compiler", "runtime", "wrong-answer", "complexity", "concept", "hint"), "context?": str(), "question?": str() }), errors: [400, 429, 502, 503] }),
+  write("post", "/ai/review", "AI assistance", "Review code", obj({ review: str(), verdictSource: str("deterministic-execution-only") }), { csrf: true, body: obj({ ...source, "statement?": str() }), errors: [400, 429, 502, 503] })
 ];
 
 export function exampleOf(schema: Schema, seen = new Set<string>()): unknown {
