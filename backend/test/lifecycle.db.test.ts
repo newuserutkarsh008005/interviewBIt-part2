@@ -28,7 +28,7 @@ vi.mock("../src/modules/questions/bank.js", async (importOriginal) => {
 
 const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error("TEST_DATABASE_URL is not set");
-if (!/@(127\\.0\\.0\\.1|localhost)[:/]/.test(url)) throw new Error("This suite writes a lot; TEST_DATABASE_URL must be a local database");
+if (!/@(127\.0\.0\.1|localhost)[:/]/.test(url)) throw new Error("This suite writes a lot; TEST_DATABASE_URL must be a local database");
 
 const env = loadEnvironment({
   NODE_ENV: "test", DATABASE_URL: url, JWT_ACCESS_SECRET: "test-access", CSRF_SECRET: "test-csrf", COOKIE_SECURE: "false",
@@ -50,7 +50,7 @@ async function signIn() {
 type Client = Awaited<ReturnType<typeof signIn>>;
 
 const solve = (question: any, language: "python" | "javascript") => bySlug(question.slug).referenceSolution[language] as string;
-const wrong = (question: any) => `def ${bySlug(question.slug).functionName}(*args):\\n    return "wrong"`;
+const wrong = (question: any) => `def ${bySlug(question.slug).functionName}(*args):\n    return "wrong"`;
 const submit = (who: Client, item: any, sourceCode: string, extra: object = {}) =>
   who.post("/submissions", { interviewQuestionId: item.id, kind: "SUBMIT", language: "python", sourceCode, ...extra });
 const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
