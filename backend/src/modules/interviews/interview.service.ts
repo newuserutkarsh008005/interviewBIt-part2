@@ -106,9 +106,15 @@ export class InterviewService {
     if (open && open.status !== "EXPIRED") return { interview: open, conflict: true };
 
     let eligible = await activeQuestions();
-    if (mode === "COMPANY" && companySlug) {
-      eligible = eligible.filter((record) => companiesOf(record).includes(companySlug));
+    if (mode === "COMPANY") {
+      const normalizedCompanySlug = companySlug?.trim();
+      if (!normalizedCompanySlug) {
+        throw new InterviewError("COMPANY_SLUG_REQUIRED", "A company must be selected for COMPANY interviews", 400);
+      }
+      eligible = eligible.filter((record) => companiesOf(record).includes(normalizedCompanySlug));
       if (!eligible.length) throw new InterviewError("COMPANY_DATA_UNAVAILABLE", "There are no stored questions for this company", 422);
+    } else if (companySlug) {
+      throw new InterviewError("COMPANY_SLUG_NOT_ALLOWED", "companySlug is only valid for COMPANY interviews", 400);
     }
 
     const learner = await learnerContext(this.prisma, userId);
