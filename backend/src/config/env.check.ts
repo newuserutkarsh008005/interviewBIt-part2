@@ -27,8 +27,8 @@ if (!parsed.success) {
   const googlePresent = googleValues.some(isSet);
   const googleValid = googlePresent && googleValues.every(isSet);
 
-  const jwtSecretSet = isSet(env.JWT_ACCESS_SECRET);
-  const csrfSecretSet = isSet(env.CSRF_SECRET);
+  const jwtSecretSet = isSet(env.JWT_ACCESS_SECRET) && (env.JWT_ACCESS_SECRET?.trim().length ?? 0) >= 32;
+  const csrfSecretSet = isSet(env.CSRF_SECRET) && (env.CSRF_SECRET?.trim().length ?? 0) >= 32;
   const jwtValid = env.NODE_ENV === "development" || env.NODE_ENV === "test"
     ? true
     : jwtSecretSet && csrfSecretSet;
