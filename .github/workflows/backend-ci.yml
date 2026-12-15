@@ -1,0 +1,39 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [phase-4-backend-source]
+    paths:
+      - "backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - run: npm run typecheck -w backend
+      - run: npm run test -w backend
+      - run: npm run build -w backend
