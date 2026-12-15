@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "../src/generated/prisma/client.js";
+import { expireIfOverdue } from "../src/modules/interviews/interview.service.js";
 
 describe("interview lifecycle policy", () => {
   it("requires 300 to 7200 seconds for created interviews", () => {
@@ -17,6 +19,37 @@ describe("interview lifecycle policy", () => {
     const candidateRating = 1200;
     const close = bank.filter((q) => Math.abs(q.rating - candidateRating) <= 100);
     expect(close.map((q) => q.slug)).toEqual(["a", "b", "c"]);
+  });
+
+
+  it("does not expire an interview using a stale deadline after a concurrent resume", async () => {
+    const staleDeadline = new Date(Date.now() - 1_000);
+    const resumedDeadline = new Date(Date.now() + 60_000);
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+    const findUnique = vi.fn().mockResolvedValue({
+      status: "ACTIVE",
+      expiresAt: resumedDeadline,
+      configuration: { segmentStartedAt: new Date().toISOString() }
+    });
+    const prisma = {
+      $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({ interview: { updateMany }, interviewQuestion: { findMany: vi.fn(), update: vi.fn() } })
+      ),
+      interview: { findUnique }
+    } as unknown as PrismaClient;
+
+    const result = await expireIfOverdue(prisma, {
+      id: "interview-id",
+      status: "ACTIVE",
+      expiresAt: staleDeadline,
+      configuration: {}
+    });
+
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: "ACTIVE", expiresAt: { lte: expect.any(Date) } })
+    }));
+    expect(result.status).toBe("ACTIVE");
+    expect(result.expiresAt).toEqual(resumedDeadline);
   });
 
   it("does not allow starting a completed interview", () => {
