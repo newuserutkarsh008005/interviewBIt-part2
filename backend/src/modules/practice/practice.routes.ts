@@ -104,7 +104,11 @@ export function createPracticeRouter(prisma: PrismaClient, env: Environment) {
     if (!body) return;
     const userId = req.user!.id;
     const { kind, language, sourceCode, questionSlug, sessionId } = body;
-    const key = body.idempotencyKey ?? req.header("Idempotency-Key")?.slice(0, 200) ?? randomUUID();
+    const headerKey = body.idempotencyKey === undefined ? req.header("Idempotency-Key") : undefined;
+    if (headerKey !== undefined && (headerKey.length < 1 || headerKey.length > 200)) {
+      return fail(res, 400, "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key must contain between 1 and 200 characters");
+    }
+    const key = body.idempotencyKey ?? headerKey ?? randomUUID();
 
     const existing = await stored(prisma.practiceSubmission.findFirst({ where: { userId, idempotencyKey: key } }));
     if (existing) {
