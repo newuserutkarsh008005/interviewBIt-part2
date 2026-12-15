@@ -104,8 +104,28 @@ export class OnlineCompilerProvider {
   }
 
   private async requestPublic<T>(path: string): Promise<T> {
-    const response = await fetch(`${this.config.baseUrl.replace(/\/$/, "")}${path}`);
-    if (!response.ok) throw new OnlineCompilerProviderError("ONLINECOMPILER_REQUEST_FAILED", "Could not verify supported compilers", 502);
-    return response.json() as Promise<T>;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
+    try {
+      const response = await fetch(`${this.config.baseUrl.replace(/\\/$/, "")}${path}`, {
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        throw new OnlineCompilerProviderError("ONLINECOMPILER_REQUEST_FAILED", "Could not verify supported compilers", 502);
+      }
+      try {
+        return await response.json() as T;
+      } catch {
+        throw new OnlineCompilerProviderError("ONLINECOMPILER_INVALID_RESPONSE", "OnlineCompiler returned a non-JSON response", 502);
+      }
+    } catch (error) {
+      if (error instanceof OnlineCompilerProviderError) throw error;
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new OnlineCompilerProviderError("ONLINECOMPILER_TIMEOUT", "OnlineCompiler request timed out", 504);
+      }
+      throw new OnlineCompilerProviderError("ONLINECOMPILER_UNAVAILABLE", "Could not reach OnlineCompiler", 502);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 }
