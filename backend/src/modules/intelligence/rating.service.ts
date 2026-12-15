@@ -18,8 +18,8 @@ export type EvaluationInput = {
 export class RatingAndMasteryService {
   constructor(private prisma: PrismaClient) {}
 
-  async evaluate(input: EvaluationInput) {
-    return this.prisma.$transaction(async (tx) => {
+  async evaluate(input: EvaluationInput, transaction?: any) {
+    const apply = async (tx: any) => {
       const existingHistory = await tx.userRatingHistory.findUnique({
         where: { interviewQuestionId: input.interviewQuestionId }
       });
@@ -65,16 +65,21 @@ export class RatingAndMasteryService {
       await this.updateMastery(tx, "pattern", input.userId, input.questionPatternId, solved, input.attempts, input.runtimeMs);
 
       return { ratingUpdated: true, history };
-    }, { maxWait: 20_000, timeout: 20_000 }).catch((error: { code?: string }) => {
+    };
+    const operation = transaction
+      ? apply(transaction)
+      : this.prisma.$transaction(apply, { maxWait: 20_000, timeout: 20_000 });
+    return operation.catch((error: { code?: string }) => {
       // Another submission for this question recorded the rating first; this transaction rolled back.
       if (error.code === "P2002") return { ratingUpdated: false, history: null };
       throw error;
     });
   }
 
-  async handleSubmissionCompleted(submission: any) {
+  async handleSubmissionCompleted(submission: any, transaction?: any) {
     if (!submission.interviewQuestionId) return { ratingUpdated: false };
-    const interviewQuestion = await this.prisma.interviewQuestion.findUnique({
+    const client = transaction ?? this.prisma;
+    const interviewQuestion = await client.interviewQuestion.findUnique({
       where: { id: submission.interviewQuestionId },
       include: { question: true }
     });
@@ -94,7 +99,7 @@ export class RatingAndMasteryService {
       totalTests: submission.totalTests ?? 0,
       attempts: interviewQuestion.attempts,
       runtimeMs: submission.executionTime ?? submission.runtimeMs ?? null
-    });
+    }, transaction);
   }
 
   private async updateMastery(tx: any, kind: "topic" | "subtopic" | "pattern", userId: string, entityId: string, solved: boolean, attempts: number, runtimeMs: number | null) {
