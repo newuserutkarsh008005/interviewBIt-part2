@@ -4,8 +4,7 @@ import { publicInterview } from "../questions/serialize.js";
 import { activeQuestions, companiesOf, taxonomyEntry, testsFromRecord } from "../questions/bank.js";
 import { learnerContext } from "../intelligence/recommend.js";
 import { explainChoice, rankQuestions, SELECTION_POLICY } from "../intelligence/selection.js";
-import { stressMetrics } from "./metrics.js";
-import { RatingAndMasteryService } from "../intelligence/rating.service.js";
+import { stressMetrics } from "./metrics.js";;
 
 export type InterviewMode = "ADAPTIVE" | "COMPANY" | "STRESS";
 
@@ -24,33 +23,17 @@ const elapsed = (configuration: any, until: Date) =>
   configuration?.segmentStartedAt && !configuration.pausedAt ? Math.max(0, Math.round((until.getTime() - new Date(configuration.segmentStartedAt).getTime()) / 1000)) : 0;
 const TX = { maxWait: 20_000, timeout: 20_000 };
 
-/** Apply one rating per question, using its last completed official submission after the question is finalized. */
-async function rateFinalizedQuestions(prisma: PrismaClient, questionIds: string[]) {
-  if (!questionIds.length) return;
-  const submissions = await prisma.codeSubmission.findMany({
-    where: { interviewQuestionId: { in: [...new Set(questionIds)] }, kind: "SUBMIT", status: "COMPLETED" },
-    orderBy: { createdAt: "desc" }
-  });
-  const latest = new Map<string, (typeof submissions)[number]>();
-  for (const submission of submissions) {
-    if (!latest.has(submission.interviewQuestionId)) latest.set(submission.interviewQuestionId, submission);
-  }
-  const ratings = new RatingAndMasteryService(prisma);
-  for (const submission of latest.values()) await ratings.handleSubmissionCompleted(submission);
-}
-
 /** Moves an overdue running interview to EXPIRED. A paused or not-yet-started one cannot expire. */
 export async function expireIfOverdue<T extends { id: string; status: string; expiresAt: Date | null; configuration?: unknown }>(prisma: PrismaClient, interview: T): Promise<T> {
   const now = new Date();
   if (interview.status !== "ACTIVE" || !interview.expiresAt || interview.expiresAt > now) return interview;
   const deadline = interview.expiresAt;
-  const finalizedIds = await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const moved = await tx.interview.updateMany({ where: { id: interview.id, status: "ACTIVE" }, data: { status: "EXPIRED" } });
-    if (!moved.count) return [];
+    if (!moved.count) return;
     const questions = await tx.interviewQuestion.findMany({ where: { interviewId: interview.id } });
     const current = currentOf(questions);
-    const unfinished = questions.filter((question) => !question.finishedAt);
-    for (const item of unfinished) {
+    for (const item of questions.filter((question) => !question.finishedAt)) {
       await tx.interviewQuestion.update({
         where: { id: item.id },
         data: {
@@ -59,9 +42,7 @@ export async function expireIfOverdue<T extends { id: string; status: string; ex
         }
       });
     }
-    return unfinished.map((item) => item.id);
   }, TX);
-  await rateFinalizedQuestions(prisma, finalizedIds);
   return { ...interview, status: "EXPIRED" };
 }
 
@@ -262,8 +243,6 @@ export class InterviewService {
     };
     const invalid = () => new InterviewError("INVALID_INTERVIEW_TRANSITION", `Cannot ${action} an interview that is ${interview.status.toLowerCase()}`);
     if (!allowed[action].includes(interview.status)) throw invalid();
-
-    let finalizedQuestionIds: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       const questions = await tx.interviewQuestion.findMany({ where: { interviewId }, orderBy: { position: "asc" } });
       const current = currentOf(questions);
@@ -311,7 +290,6 @@ export class InterviewService {
       if (action === "pause" || action === "abandon") await addTime();
       if (action === "abandon") {
         const unfinished = questions.filter((question) => !question.finishedAt);
-        finalizedQuestionIds = unfinished.map((item) => item.id);
         for (const item of unfinished) {
           await tx.interviewQuestion.update({
             where: { id: item.id },
@@ -320,21 +298,17 @@ export class InterviewService {
         }
       }
       if (action === "next" && current) {
-        finalizedQuestionIds = [current.id];
         await tx.interviewQuestion.update({ where: { id: current.id }, data: { status: outcomeOf(current), finishedAt: now, timeSpentSec: { increment: spent } } });
       }
       if (action === "start" || action === "next" || (action === "resume" && !current)) await activate();
       if (action === "complete") {
         await addTime();
         const unfinished = questions.filter((question) => !question.finishedAt);
-        finalizedQuestionIds = unfinished.map((item) => item.id);
         for (const item of unfinished) {
           await tx.interviewQuestion.update({ where: { id: item.id }, data: { status: outcomeOf(item), finishedAt: now } });
         }
       }
     }, TX);
-
-    await rateFinalizedQuestions(this.prisma, finalizedQuestionIds);
     return this.get(userId, interviewId);
   }
 
