@@ -8,7 +8,7 @@ const secret = "csrf-test-secret";
 
 function app() {
   const router = express.Router();
-  router.get("/csrf", csrfTokenMiddleware(secret));
+  router.get("/csrf", csrfTokenMiddleware(secret, { COOKIE_SECURE: "false", COOKIE_SAMESITE: "lax" }));
   router.post("/mutate", requireCsrf(secret), (_req, res) => res.json({ ok: true }));
   return express().use(cookieParser()).use(router);
 }
