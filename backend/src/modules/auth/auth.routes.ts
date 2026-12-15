@@ -99,7 +99,7 @@ export function createAuthRouter(prisma: PrismaClient, env: Environment) {
 
   router.post("/logout", requireCsrf(env.CSRF_SECRET || "development-csrf-secret-change-me"), async (req, res) => {
     const refreshToken = req.cookies?.refresh_token;
-    const accessToken = req.cookies?.access_token;
+    const accessToken = req.get("authorization")?.match(/^Bearer (.+)$/i)?.[1] ?? req.cookies?.access_token;
     if (refreshToken) await auth.revokeSession(refreshToken);
     if (accessToken) {
       try {
