@@ -23,9 +23,24 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: interviewbit_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d interviewbit_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +49,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate -w backend
+      - run: npm run db:migrate -w backend
       - run: npm run typecheck -w backend
       - run: npm run test -w backend
+      - run: npm run test:db -w backend
       - run: npm run build -w backend
