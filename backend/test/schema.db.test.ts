@@ -78,8 +78,11 @@ describe("schema guarantees", () => {
     await expect(db.question.create({ data: questionData(ids.otherPattern, `bad-${run}`) })).rejects.toMatchObject({ code: "P2003" });
   });
 
-  it("allows only one open interview per user", async () => {
-    await expect(db.interview.create({ data: { userId: ids.user } })).rejects.toMatchObject({ code: "P2002" });
+  it("allows historical open interviews at the database layer", async () => {
+    // The partial unique index was intentionally removed during production reconciliation.
+    // The API serializes new interview creation per user with a transaction-scoped advisory lock.
+    const secondOpen = await db.interview.create({ data: { userId: ids.user } });
+    expect(secondOpen.status).toBe("CREATED");
     const finished = await db.interview.create({ data: { userId: ids.user, status: "COMPLETED" } });
     expect(finished.status).toBe("COMPLETED");
   });
