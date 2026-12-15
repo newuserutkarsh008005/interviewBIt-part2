@@ -127,7 +127,13 @@ describe("interview lifecycle", () => {
     expect(interview.questions.map((q: any) => q.status)).toEqual(["SOLVED", "IN_PROGRESS", "PENDING"]);
     expect((await submit(a, interview.questions[0], "x")).body.error.code).toBe("QUESTION_NOT_ACTIVE");
     expect((await submit(a, interview.questions[1], wrong(interview.questions[1].question))).body.data.verdict).toBe("WRONG_ANSWER");
-    interview = (await a.post(`/interviews/${interview.id}/next`)).body.data;
+    const concurrentNext = await Promise.all([
+      a.post(`/interviews/${interview.id}/next`),
+      a.post(`/interviews/${interview.id}/next`)
+    ]);
+    expect(concurrentNext.map((response) => response.status).sort()).toEqual([200, 409]);
+    interview = concurrentNext.find((response) => response.status === 200)!.body.data;
+    expect(interview.questions.map((q: any) => q.status)).toEqual(["SOLVED", "FAILED", "IN_PROGRESS"]);
     expect((await a.post(`/interviews/${interview.id}/next`)).body.error.code).toBe("NO_NEXT_QUESTION");
     interview = (await a.post(`/interviews/${interview.id}/complete`)).body.data;
     expect(interview.status).toBe("COMPLETED");
