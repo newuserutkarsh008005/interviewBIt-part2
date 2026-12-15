@@ -110,8 +110,10 @@ export function loadEnvironment(input: NodeJS.ProcessEnv = process.env): Environ
     if (!parsed.CSRF_SECRET) parsed.CSRF_SECRET = randomBytes(48).toString("hex");
   }
   if (parsed.NODE_ENV === "production") {
-    if (!parsed.JWT_ACCESS_SECRET) throw new Error("JWT_ACCESS_SECRET is required in production");
-    if (!parsed.CSRF_SECRET) throw new Error("CSRF_SECRET is required in production");
+    if (!parsed.JWT_ACCESS_SECRET?.trim()) throw new Error("JWT_ACCESS_SECRET is required in production");
+    if (!parsed.CSRF_SECRET?.trim()) throw new Error("CSRF_SECRET is required in production");
+    if (parsed.JWT_ACCESS_SECRET.trim().length < 32) throw new Error("JWT_ACCESS_SECRET must be at least 32 characters in production");
+    if (parsed.CSRF_SECRET.trim().length < 32) throw new Error("CSRF_SECRET must be at least 32 characters in production");
   }
   return parsed;
 }
