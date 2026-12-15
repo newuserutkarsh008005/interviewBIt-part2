@@ -118,20 +118,34 @@ export function createPracticeRouter(prisma: PrismaClient, env: Environment) {
     const record = await findActive(questionSlug);
     if (!record) return fail(res, 404, "QUESTION_NOT_FOUND", "Question not found");
     if (!isJudgedLanguage(language)) return fail(res, 400, "UNSUPPORTED_LANGUAGE", "Questions are judged in Python and JavaScript only");
-    if (sessionId) {
-      const session = await ownSession(userId, sessionId);
-      if (!session) return notFound(res);
-      if (session.status !== "ACTIVE") return fail(res, 409, "PRACTICE_SESSION_ENDED", "This practice session has ended");
-    }
     const all = testsFromRecord(record);
     const tests = kind === "RUN" ? all.filter((test: any) => !test.isHidden) : all;
     if (!tests.length || tests.length > env.ONLINECOMPILER_MAX_TEST_CASES) return fail(res, 422, "QUESTION_NOT_JUDGEABLE", "This question cannot be judged right now");
 
     let pending;
     try {
-      pending = await prisma.practiceSubmission.create({
-        data: { id: randomUUID(), userId, sessionId, questionSlug, kind, language: LANGUAGES[language], sourceCode, idempotencyKey: key, status: "RUNNING" }
+      const created = await prisma.$transaction(async (tx) => {
+        if (sessionId) {
+          // Serialize submission creation with /sessions/:id/end. The lock makes
+          // the ACTIVE check and pending row insertion one atomic operation.
+          const locked = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+            SELECT "id", "status"
+            FROM "PracticeSession"
+            WHERE "id" = ${sessionId}::uuid
+              AND "userId" = ${userId}::uuid
+            FOR UPDATE
+          `;
+          if (locked.length !== 1) return { outcome: "NOT_FOUND" as const };
+          if (locked[0]!.status !== "ACTIVE") return { outcome: "ENDED" as const };
+        }
+        const submission = await tx.practiceSubmission.create({
+          data: { id: randomUUID(), userId, sessionId, questionSlug, kind, language: LANGUAGES[language], sourceCode, idempotencyKey: key, status: "RUNNING" }
+        });
+        return { outcome: "CREATED" as const, submission };
       });
+      if (created.outcome === "NOT_FOUND") return notFound(res);
+      if (created.outcome === "ENDED") return fail(res, 409, "PRACTICE_SESSION_ENDED", "This practice session has ended");
+      pending = created.submission;
     } catch (error) {
       if ((error as { code?: string }).code !== "P2002") throw error;
       return fail(res, 409, "DUPLICATE_SUBMISSION", "A submission is already in progress");
