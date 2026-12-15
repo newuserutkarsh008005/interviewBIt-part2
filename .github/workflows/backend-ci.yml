@@ -44,7 +44,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_ci
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/interviewbit_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,7 +53,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate -w backend
+      - name: Create isolated test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c "CREATE DATABASE interviewbit_test;"
       - run: npm run db:migrate -w backend
+      - name: Migrate isolated test database
+        run: DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" npm run db:migrate -w backend
       - run: npm run typecheck -w backend
       - run: npm run build -w backend
       - run: npm run test:db -w backend
