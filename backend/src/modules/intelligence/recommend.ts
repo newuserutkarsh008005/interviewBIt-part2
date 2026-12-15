@@ -20,7 +20,7 @@ export async function learnerContext(prisma: PrismaClient, userId: string) {
   const weakPatterns = weak((record) => taxonomyOf(record).pattern.slug);
   const context: SelectionContext = {
     targetRating: user?.rating ?? 1200,
-    seen: new Set([...summary.solved, ...assigned.map((item) => item.question.slug)]),
+    seen: new Set([...summary.attempted, ...assigned.map((item) => item.question.slug)]),
     weak: new Set([...weakTopics, ...weakPatterns].map((group) => group.name))
   };
   return { context, records, attempts, summary, weakTopics, weakPatterns };
