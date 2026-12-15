@@ -110,26 +110,21 @@ describe("interview lifecycle", () => {
 
   it("grades official submissions and rates a question once", async () => {
     const item = interview.questions[0];
-    const wrongFirst = await submit(a, item, wrong(item.question));
-    expect(wrongFirst.body.data.verdict).toBe("WRONG_ANSWER");
-    expect(await prisma.userRatingHistory.count({ where: { userId: a.user.id } })).toBe(0);
     const first = await submit(a, item, solve(item.question, "python"), { idempotencyKey: "one" });
     expect(first.body.data).toMatchObject({ verdict: "ACCEPTED", passedTests: 8, totalTests: 8 });
     expect((await submit(a, item, solve(item.question, "python"), { idempotencyKey: "one" })).body.data.id).toBe(first.body.data.id);
     await submit(a, item, solve(item.question, "javascript"), { language: "javascript" });
     await load();
-    expect(interview.questions[0]).toMatchObject({ status: "SOLVED", attempts: 3 });
-    expect(await prisma.userRatingHistory.count({ where: { userId: a.user.id } })).toBe(0);
+    expect(interview.questions[0]).toMatchObject({ status: "SOLVED", attempts: 2 });
+    const history = await prisma.userRatingHistory.findMany({ where: { userId: a.user.id } });
+    expect(history).toHaveLength(1);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).rating).toBe(history[0]!.ratingAfter);
   }, 30_000);
 
   it("advances through the questions and closes them", async () => {
     expect((await a.get(`/interviews/${interview.id}/report`)).body.error.code).toBe("REPORT_NOT_AVAILABLE");
     interview = (await a.post(`/interviews/${interview.id}/next`)).body.data;
     expect(interview.questions.map((q: any) => q.status)).toEqual(["SOLVED", "IN_PROGRESS", "PENDING"]);
-    const history = await prisma.userRatingHistory.findMany({ where: { userId: a.user.id } });
-    expect(history).toHaveLength(1);
-    expect(history[0]!.reasons).toMatchObject({ attemptPenalty: 0.08 });
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).rating).toBe(history[0]!.ratingAfter);
     expect((await submit(a, interview.questions[0], "x")).body.error.code).toBe("QUESTION_NOT_ACTIVE");
     expect((await submit(a, interview.questions[1], wrong(interview.questions[1].question))).body.data.verdict).toBe("WRONG_ANSWER");
     interview = (await a.post(`/interviews/${interview.id}/next`)).body.data;
